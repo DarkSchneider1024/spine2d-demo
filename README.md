@@ -6,6 +6,8 @@
 
 線上看：https://darkschneider1024.github.io/spine2d-demo/
 
+> **專案規則：** Spine 的東西只放這個專案（spine2d-demo）。不要把 Spine 版本推到 ai-vtuber 或 inochi2D-demo。
+
 ## 檔案
 
 | 路徑 | 內容 |
