@@ -151,7 +151,23 @@ for s in 'RL':
             out.append([(f'shoulder_{s}', 1 - wf), (f'elbow_{s}', wf * (1 - wh)), (f'wrist_{s}', wf * wh)])
         return out
     attach(f'arm_{s}', f'arm_{s}', f'shoulder_{s}', 20, armw)
-attach('neck', 'neck', 'chest', 16)
+# ---------------- neck backing (fills the gap under the jaw when the head turns) ----------------
+def make_neck_back():
+    al = lambda n: np.array(Image.open(LAY / f'{n}.png').getchannel('A')).astype(np.float32) / 255
+    cover = np.maximum.reduce([al('face'), al('torso'), al('neck')])
+    H_, W_ = cover.shape; yy, xx = np.mgrid[0:H_, 0:W_]
+    box = (xx >= 768) & (xx <= 894) & (yy >= 480) & (yy <= 640)
+    m = np.where(box, cover, 0)
+    from PIL import ImageFilter
+    m = np.array(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
+    t = np.clip((yy - 480) / 120.0, 0, 1)[..., None]
+    top, bot = np.array([186, 118, 116]), np.array([222, 168, 158])
+    rgb = top * (1 - t) + bot * t
+    img = np.dstack([rgb, m[..., None] * 255]).astype(np.uint8)
+    Image.fromarray(img, 'RGBA').save(LAY / 'neck_back.png')
+make_neck_back()
+attach('neck_back', 'neck_back', 'chest', 18)
+# (the flat neck layer is replaced by the shaded backing above)
 def torsow(px):
     out = []
     for x, y in px:
