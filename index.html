@@ -149,7 +149,7 @@
   }
   document.querySelectorAll('.bar button[data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
 
-  // 打鬥：紅的側面格鬥骨架（招式是整張姿勢圖換圖，所以不做混合）
+  // 打鬥：紅的側面格鬥骨架（側面_NB3 部件，全部用骨骼旋轉＋網格變形，招式之間混合 0.12 秒）
   const FIGHT_LOOPS = ['battle_idle', 'run', 'dash'];
   let fighter = null, fightReady = false, pending = null;
   function fightPlay(a) {
@@ -164,14 +164,14 @@
     if (!fighter) {
       pending = a;
       fighter = new spine.SpinePlayer(document.getElementById('fight'), {
-        jsonUrl: 'assets/hong_brawler/hong.json',
-        atlasUrl: 'assets/hong_brawler/hong.atlas',
+        jsonUrl: 'assets/hong_side/hong_side.json',
+        atlasUrl: 'assets/hong_side/hong_side.atlas',
         animation: 'battle_idle',
         premultipliedAlpha: false,
-        defaultMix: 0,
+        defaultMix: 0.12,
         backgroundColor: '#f7efe8',
         showControls: false,
-        viewport: { x: -700, y: -60, width: 1400, height: 1760, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+        viewport: { x: -1300, y: -250, width: 2700, height: 3200, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
         success: () => { fightReady = true; if (pending) fightPlay(pending); pending = null; }
       });
       return;

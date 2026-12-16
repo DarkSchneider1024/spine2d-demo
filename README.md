@@ -20,6 +20,7 @@
 | `tools/build_hong_spine.py` | 從 PSD 分層圖產生上面所有 Spine 檔 |
 | `tools/prep_layers.py` | 從 NB3 部件和 2K 分層整理出 1662×2496 對齊圖層 |
 | `tools/verify.mjs`、`tools/render.py` | 用 spine-core 在 node 跑動畫、物理並輸出頂點，再用 Python 繪出檢查圖 |
+| `tools/prep_side.py`、`tools/build_hong_side.py` | 從側面_NB3 部件整理圖層並產生 `assets/hong_side/` 側面格鬥骨架 |
 
 `hong.json` 也可以用 Spine 編輯器 4.2 的 Import Data 匯入繼續調整；每個附件的圖片名稱就是圖層名稱（例如 `face`、`bangs`），匯入時把圖片資料夾指到同名的分層 PNG 即可。
 
@@ -82,6 +83,21 @@
 
 ## 打鬥（側面格鬥骨架）
 
-`assets/hong_brawler/` 是紅的側面格鬥骨架，原樣複製自 ai-vtuber 的 `public/spine/hong/20261216-v2/`（2026-12-16 早上做的版本，未修改）。
+`assets/hong_side/` 是紅的側面格鬥骨架，用 Google Drive「54_紅/側面_NB3」的 8 個透明部件組成（2026-12-16 晚上的版本）。
 頁面上「打鬥」那排按鈕會切到這副骨架：戰鬥待機、跑步、衝刺跑、跳躍、空中躍起、掃腿、迴旋踢、上挑踢、空中踢、天殘腳、嵐腳、風車、殘影閃避、大招緋紅迴旋踢。招式結束回到戰鬥待機；按上面兩排任一個按鈕回到正面骨架。
-招式是整張姿勢圖換圖，所以 defaultMix 設 0（和原本 ai-vtuber 的設定一樣）。這副骨架用 Spine 4.3 編輯器輸出，用本頁的 4.2 runtime 載入、所有動畫都測過能播。
+
+- 14 招全部用同一組部件做**骨骼旋轉＋網格變形**，沒有整張姿勢換圖，所以招式之間有 0.12 秒混合。
+- 骨架：hip > chest > head（後髮 4 節，含物理），左右各 大腿 > 小腿 > 腳、上臂 > 前臂 > 手，裙子 2 節（下擺有物理）。手腳是一整條圖，用加權網格在膝蓋、手肘彎。
+- 部件疊放順序照答案圖：後髮、arm_near、leg_far、leg_near、身體、裙子、arm_far、頭（檔名的 near/far 和實際前後相反，arm_far 才在身體前面）。
+- 嵐腳和大招的紅色刀光沿用舊骨架的 `vfx_crimson_slash.png`（特效，不是身體部件）。
+
+驗收與近似（詳見 `tools/side_qa.py`、`tools/prep_side.py`）：
+
+- 8 個部件疊回答案圖幾乎完全吻合（平均色差約 7/255，沒有缺洞）。
+- leg_near / leg_far 把黑絲畫到大腿根，但答案圖裙擺到絲襪口之間是皮膚。這裡先用 `prep_side.py` 在複本上把大腿補成膚色（原檔沒動），**建議重生兩條腿**。
+- 答案圖的手是張開的，招式裡沒有握拳。
+
+重建：`python3 tools/prep_side.py <側面_NB3 資料夾> side_v1`，再 `python3 tools/build_hong_side.py side_v1 assets/hong_side assets/hong_brawler/vfx_crimson_slash.png`。
+`node tools/side_loadtest.mjs assets/hong_side` 檢查每個動畫能播；`tools/side_verify.mjs` + `tools/side_render.py` 出逐格圖。
+
+`assets/hong_brawler/` 是早上從 ai-vtuber 複製的舊側面骨架（qing-nikke-battle 的 images_hong 部件、整張換圖），QA 不合格，頁面已不再使用，只留著對照。
