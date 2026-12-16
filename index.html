@@ -57,6 +57,7 @@
     <div class="bar" id="fightbar" style="margin-top:6px">
       <span class="tag">打鬥</span>
       <button data-f="battle_idle">戰鬥待機</button>
+      <button data-f="ready_stance">準備架勢</button>
       <button data-f="run">跑步</button>
       <button data-f="dash">衝刺跑</button>
       <button data-f="jump">跳躍</button>
@@ -150,7 +151,7 @@
   document.querySelectorAll('.bar button[data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
 
   // 打鬥：紅的側面格鬥骨架（側面_NB3 部件，全部用骨骼旋轉＋網格變形，招式之間混合 0.12 秒）
-  const FIGHT_LOOPS = ['battle_idle', 'run', 'dash'];
+  const FIGHT_LOOPS = ['battle_idle', 'ready_stance', 'run', 'dash'];
   let fighter = null, fightReady = false, pending = null;
   function fightPlay(a) {
     const st = fighter.animationState;

@@ -122,9 +122,11 @@ def by_y(names, ys):
     return f
 
 hair_ys = [y for _, y in HB[:4]]
+import os
+ARM_BW = float(os.environ.get('ARM_BW', 70))   # wide blend at the elbow so a bent arm curves instead of creasing
 attach('hair_back', 'hair_0', 30, by_y([f'hair_{i}' for i in range(4)], hair_ys))
 attach('neck_fill', 'chest', 24)
-attach('arm_b', 'upper_b', 22, limb('upper_b', 'fore_b', 'hand_b', 45, 22))
+attach('arm_b', 'upper_b', 18, limb('upper_b', 'fore_b', 'hand_b', ARM_BW, 22))
 attach('leg_b', 'thigh_b', 30, limb('thigh_b', 'shin_b', 'foot_b', 55, 30))
 attach('torso', 'chest', 24, by_y(['head', 'chest', 'hip'], [470, 560, 960]))
 attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30))   # near leg in front of the body (high kicks), still under the skirt
@@ -137,7 +139,7 @@ def skirt_w(px):
         out.append([(b, w * k) for b, w in inf] + [('skirt_f', wf), ('skirt_b', wb)])
     return out
 attach('skirt', 'skirt', 22, skirt_w)
-attach('arm_f', 'upper_f', 22, limb('upper_f', 'fore_f', 'hand_f', 45, 22))
+attach('arm_f', 'upper_f', 18, limb('upper_f', 'fore_f', 'hand_f', ARM_BW, 22))
 attach('head', 'head', 40)
 if VFX:
     im = Image.open(VFX).convert('RGBA'); im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
@@ -175,7 +177,7 @@ C = lambda v: (lambda t: v)
 POSES = {   # bone rotations (deg, + = counter-clockwise; she faces right so + swings a limb forward/up)
     'rest': {},
     'guard': {'hip': 0, 'chest': -6, 'head': 4, 'thigh_f': 14, 'shin_f': -14, 'foot_f': 0, 'thigh_b': -16, 'shin_b': -8, 'foot_b': 6,
-              'upper_f': 30, 'fore_f': 110, 'hand_f': -10, 'upper_b': 40, 'fore_b': 95, 'hand_b': -10},
+              **json.loads(os.environ.get('GUARD_ARMS', '{"upper_f": 55, "fore_f": 82, "hand_f": -15, "upper_b": 35, "fore_b": 78, "hand_b": -15}'))},
 }
 def pose_keys(an, seq, extra=()):
     """seq: [(t, pose dict, hip (dx, dy))]; interpolates every bone used in any pose"""
@@ -186,7 +188,7 @@ def pose_keys(an, seq, extra=()):
 def G(**kw): d = dict(POSES['guard']); d.update(kw); return d
 anims = {}
 
-# battle_idle: guard stance with a breathing bob (loop)
+# ready_stance (準備戰鬥架勢): guard stance with a breathing bob (loop)
 a = Anim(1.2)
 bob = lambda t: math.sin(2 * math.pi * t / 1.2)
 for n, v in POSES['guard'].items():
@@ -195,6 +197,18 @@ for n, v in POSES['guard'].items():
     a.rot(n, lambda t, v=v, amp=amp: v + amp * bob(t))
 a.pos('hip', C(0), lambda t: -40 - 8 * bob(t))
 a.rot('skirt', lambda t: -1.5 * bob(t))
+anims['ready_stance'] = a.json()
+
+# battle_idle (戰鬥待機): relaxed, arms down at the sides, light breathing and arm sway (loop)
+a = Anim(2.4)
+bob = lambda t: math.sin(2 * math.pi * t / 2.4)
+RELAX = {'chest': -2, 'head': 2, 'thigh_f': 6, 'shin_f': -6, 'thigh_b': -8, 'shin_b': -4, 'foot_b': 3,
+         'upper_f': 4, 'fore_f': 10, 'hand_f': -4, 'upper_b': -2, 'fore_b': 8, 'hand_b': -4}
+for n, v in RELAX.items():
+    amp = {'chest': 1.0, 'head': -0.8, 'upper_f': 1.5, 'upper_b': -1.5, 'fore_f': 1.5, 'fore_b': 1.5, 'shin_f': -1.5, 'shin_b': -1}.get(n, 0)
+    a.rot(n, lambda t, v=v, amp=amp: v + amp * bob(t))
+a.pos('hip', C(0), lambda t: -12 - 5 * bob(t))
+a.rot('skirt', lambda t: -1.0 * bob(t))
 anims['battle_idle'] = a.json()
 
 def fk_sole(hip_rot, thigh, shin, foot, side):
