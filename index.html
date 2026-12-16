@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>紅 Spine 2D demo（2.5D 折紙轉頭）</title>
+<link rel="stylesheet" href="lib/spine-player.css">
+<script src="lib/spine-player.min.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #f7efe8; font-family: system-ui, "Noto Sans TC", sans-serif; color: #333; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  header { padding: 10px 14px 4px; }
+  header h1 { font-size: 18px; margin: 0 0 6px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bar button { border: 1px solid #c9b9ad; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .bar button.on { background: #8c1c24; color: #fff; border-color: #8c1c24; }
+  #player { flex: 1; min-height: 0; }
+  footer { font-size: 12px; color: #777; padding: 4px 14px 10px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>紅（Spine 4.2・2.5D 折紙轉頭）</h1>
+    <div class="bar">
+      <button data-a="look" class="on">看滑鼠</button>
+      <button data-a="idle">待機</button>
+      <button data-a="head_turn">轉頭</button>
+      <button data-a="touch">觸碰</button>
+      <button data-a="blink">眨眼</button>
+    </div>
+  </header>
+  <div id="player"></div>
+  <footer>點角色會有觸碰反應。看滑鼠模式下，臉和瀏海會跟著游標用折紙方式轉向。</footer>
+</div>
+<script>
+(async () => {
+  const BASE = 'assets/hong/';
+  const TURN = await (await fetch(BASE + 'hong.turn.json')).json();
+  let mode = 'look', yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, touching = false;
+  const el = document.getElementById('player');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function aim(cx, cy) {
+    const r = el.getBoundingClientRect();
+    tYaw = clamp((cx - (r.left + r.width / 2)) / (r.width * 0.35), -1, 1);
+    tPitch = clamp(-(cy - (r.top + r.height * 0.18)) / (r.height * 0.35), -1, 1);
+  }
+  window.addEventListener('pointermove', e => aim(e.clientX, e.clientY));
+  window.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY); }, { passive: true });
+
+  const player = new spine.SpinePlayer(el, {
+    jsonUrl: BASE + 'hong.json',
+    atlasUrl: BASE + 'hong.atlas',
+    animation: 'idle',
+    premultipliedAlpha: false,
+    backgroundColor: '#f7efe8',
+    showControls: false,
+    viewport: { x: -480, y: -40, width: 960, height: 2440, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+    success: p => { scheduleBlink(p); },
+    updateWorldTransform: (p, delta) => {
+      const sk = p.skeleton;
+      if (mode === 'look' && !touching) {
+        const k = Math.min(1, delta * 7);
+        yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k;
+        for (const name in TURN) {
+          const b = sk.findBone(name); if (!b) continue;
+          const t = TURN[name], v = yaw >= 0 ? t.yp : t.yn, a = Math.abs(yaw);
+          b.x = b.data.x + v[0] * a + t.p[0] * pitch;
+          b.y = b.data.y + v[1] * a + t.p[1] * pitch;
+        }
+        const head = sk.findBone('head');
+        head.rotation += yaw * 2.5;      // the idle timeline resets it each frame, so this adds a small roll
+      }
+      sk.updateWorldTransform(spine.Physics.update);
+    }
+  });
+
+  function scheduleBlink(p) {
+    setTimeout(() => {
+      if (mode === 'look') { p.animationState.setAnimation(1, 'blink', false); p.animationState.addEmptyAnimation(1, 0.05, 0); }
+      scheduleBlink(p);
+    }, 2200 + Math.random() * 3500);
+  }
+  function play(a) {
+    document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
+    mode = a;
+    if (!player.animationState) return;
+    player.animationState.setEmptyAnimation(1, 0);
+    if (a === 'look') player.animationState.setAnimation(0, 'idle', true);
+    else player.animationState.setAnimation(0, a, a !== 'blink' && a !== 'touch');
+    if (a === 'touch' || a === 'blink') player.animationState.addAnimation(0, 'idle', true, 0);
+  }
+  document.querySelectorAll('.bar button').forEach(b => b.onclick = () => play(b.dataset.a));
+  el.addEventListener('click', () => {
+    if (!player.animationState) return;
+    touching = true;
+    player.animationState.setAnimation(0, 'touch', false).mixDuration = 0.15;
+    const back = (mode === 'look' || mode === 'touch' || mode === 'blink') ? 'idle' : mode;
+    player.animationState.addAnimation(0, back, true, 0).listener = { start: () => { touching = false; } };
+  });
+})();
+</script>
+</body>
+</html>

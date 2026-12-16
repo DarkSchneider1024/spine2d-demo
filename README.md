@@ -1,0 +1,59 @@
+# spine2d-demo
+
+紅（hong）的 Spine 2D 示範：Spine 4.2 骨架、權重網格、2.5D 折紙轉頭，用官方 spine-player 在瀏覽器播放。
+
+![preview](preview.png)
+
+線上看：https://darkschneider1024.github.io/spine2d-demo/
+
+## 檔案
+
+| 路徑 | 內容 |
+|---|---|
+| `index.html` | 播放頁。按鈕切換：看滑鼠、待機、轉頭、觸碰、眨眼；點角色會有觸碰反應 |
+| `assets/hong/hong.json` | Spine 4.2 骨架（JSON） |
+| `assets/hong/hong.atlas`、`hong.png`、`hong_2.png` | 圖集（2048×2048 兩頁，非預乘 alpha） |
+| `assets/hong/hong.turn.json` | 看滑鼠模式用的轉頭係數表（每根折紙骨頭在 yaw ±1、pitch +1 時的位移） |
+| `lib/` | 官方 spine-player 4.2.121（iife 版與 CSS）和 Spine Runtimes 授權條款 |
+| `tools/build_hong_spine.py` | 從 PSD 分層圖產生上面所有 Spine 檔 |
+| `tools/prep_layers.py` | 從 NB3 部件和 2K 分層整理出 1662×2496 對齊圖層 |
+| `tools/verify.mjs`、`tools/render.py` | 用 spine-core 在 node 跑動畫、物理並輸出頂點，再用 Python 繪出檢查圖 |
+
+`hong.json` 也可以用 Spine 編輯器 4.2 的 Import Data 匯入繼續調整；每個附件的圖片名稱就是圖層名稱（例如 `face`、`bangs`），匯入時把圖片資料夾指到同名的分層 PNG 即可。
+
+## 骨架
+
+- `root > hip`：`skirt > skirt_hem`（裙擺物理）、`waist`、`spine_upper > chest`
+- `chest`：`shoulder_R/L > elbow_R/L > wrist_R/L`、`head`
+- `head`：折紙格骨頭、`eye_R/L > pupil_R/L`、`brow_R/L`、後髮鏈 `hair_back_0..3`、側髮鏈 `side_R/L_0..2`
+- 權重網格：身體（腰部釘在 hip，上身跟 spine_upper，胸口跟 chest 呼吸）、手臂（肩、肘、腕三段）、裙子（腰到裙擺漸變）、頭髮（沿骨鏈線性分配）
+- 物理約束（Spine 4.2 physics）：後髮 3 根、側髮各 2 根、裙擺 1 根
+
+## 2.5D 折紙轉頭
+
+臉和瀏海不是整張平移，而是綁在一個 3 欄 × 4 列的「折紙格」骨頭上（左／中／右 × 上／中／下／下巴以下），用平滑的帳篷形權重分配。
+
+- 左右轉（yaw）：中間那欄移動得比兩側多，轉向那一側的邊緣幾乎不動、另一側稍微跟上，看起來像紙沿著中線折起來。
+- 上下看（pitch）：中間那列（眼睛高度）移動得比上下兩列多，像沿著眼睛那條橫線折。
+- 每層有自己的深度：瀏海 1.3、眉毛 1.2、瞳孔再多一點、臉 1.0、側髮 0.45、後髮反方向，產生視差。
+
+動畫裡的轉頭直接把這些位移寫成 translate 關鍵影格；看滑鼠模式則在每一格用 `hong.turn.json` 即時算出位移。
+
+## 動畫
+
+| 名稱 | 長度 | 內容 |
+|---|---|---|
+| `idle` | 6 秒循環 | 呼吸、身體微晃、頭小幅轉動、手臂擺動、2.2 秒眨眼 |
+| `head_turn` | 5 秒循環 | 折紙轉頭左右 0.85、上下 0.45 |
+| `touch` | 2.4 秒 | 被碰到時頭往後縮、手臂張開、眨眼 |
+| `blink` | 0.24 秒 | 只有眼睛網格變形，可放在第 2 軌疊加 |
+
+## 目前限制
+
+- 眨眼是把睜眼的圖壓扁，還沒有閉眼圖。
+- 嘴巴是畫在臉上的，還不能開口說話；要對嘴需要另外的嘴型圖。
+- 身體是正面圖，只有頭有 2.5D 轉向。
+
+## 授權
+
+`lib/` 內的 spine-player 屬於 Esoteric Software 的 Spine Runtimes，依其授權條款（`lib/SPINE-RUNTIMES-LICENSE`）使用，需要有效的 Spine 授權。
