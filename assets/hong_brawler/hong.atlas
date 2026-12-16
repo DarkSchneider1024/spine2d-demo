@@ -1,0 +1,119 @@
+arm.png
+size: 141,513
+filter: Linear,Linear
+arm
+bounds: 0,0,141,513
+
+hair_back.png
+size: 199,627
+filter: Linear,Linear
+hair_back
+bounds: 0,0,199,627
+
+head.png
+size: 227,265
+filter: Linear,Linear
+head
+bounds: 0,0,227,265
+
+pose_air_kick.png
+size: 1096,1048
+filter: Linear,Linear
+pose_air_kick
+bounds: 0,0,1096,1048
+
+pose_arashi.png
+size: 1179,1275
+filter: Linear,Linear
+pose_arashi
+bounds: 0,0,1179,1275
+
+pose_atk1_sweep.png
+size: 1242,933
+filter: Linear,Linear
+pose_atk1_sweep
+bounds: 0,0,1242,933
+
+pose_atk2_roundhouse.png
+size: 1272,1377
+filter: Linear,Linear
+pose_atk2_roundhouse
+bounds: 0,0,1272,1377
+
+pose_atk3_launcher.png
+size: 1143,1438
+filter: Linear,Linear
+pose_atk3_launcher
+bounds: 0,0,1143,1438
+
+pose_battle_idle.png
+size: 818,1358
+filter: Linear,Linear
+pose_battle_idle
+bounds: 0,0,818,1358
+
+pose_dash_a.png
+size: 997,1300
+filter: Linear,Linear
+pose_dash_a
+bounds: 0,0,997,1300
+
+pose_dash_b.png
+size: 1115,1328
+filter: Linear,Linear
+pose_dash_b
+bounds: 0,0,1115,1328
+
+pose_dodge.png
+size: 930,960
+filter: Linear,Linear
+pose_dodge
+bounds: 0,0,930,960
+
+pose_jump_up.png
+size: 855,1402
+filter: Linear,Linear
+pose_jump_up
+bounds: 0,0,855,1402
+
+pose_tenzan.png
+size: 846,1287
+filter: Linear,Linear
+pose_tenzan
+bounds: 0,0,846,1287
+
+pose_windmill.png
+size: 1371,1065
+filter: Linear,Linear
+pose_windmill
+bounds: 0,0,1371,1065
+
+shin.png
+size: 211,420
+filter: Linear,Linear
+shin
+bounds: 0,0,211,420
+
+skirt.png
+size: 279,177
+filter: Linear,Linear
+skirt
+bounds: 0,0,279,177
+
+thigh.png
+size: 202,375
+filter: Linear,Linear
+thigh
+bounds: 0,0,202,375
+
+torso.png
+size: 261,432
+filter: Linear,Linear
+torso
+bounds: 0,0,261,432
+
+vfx_crimson_slash.png
+size: 2582,1479
+filter: Linear,Linear
+vfx_crimson_slash
+bounds: 0,0,2582,1479

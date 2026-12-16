@@ -71,3 +71,9 @@
 ## 授權
 
 `lib/` 內的 spine-player 屬於 Esoteric Software 的 Spine Runtimes，依其授權條款（`lib/SPINE-RUNTIMES-LICENSE`）使用，需要有效的 Spine 授權。
+
+## 打鬥（側面格鬥骨架）
+
+`assets/hong_brawler/` 是紅的側面格鬥骨架，原樣複製自 ai-vtuber 的 `public/spine/hong/20261216-v2/`（2026-12-16 早上做的版本，未修改）。
+頁面上「打鬥」那排按鈕會切到這副骨架：戰鬥待機、跑步、衝刺跑、跳躍、空中躍起、掃腿、迴旋踢、上挑踢、空中踢、天殘腳、嵐腳、風車、殘影閃避、大招緋紅迴旋踢。招式結束回到戰鬥待機；按上面兩排任一個按鈕回到正面骨架。
+招式是整張姿勢圖換圖，所以 defaultMix 設 0（和原本 ai-vtuber 的設定一樣）。這副骨架用 Spine 4.3 編輯器輸出，用本頁的 4.2 runtime 載入、所有動畫都測過能播。

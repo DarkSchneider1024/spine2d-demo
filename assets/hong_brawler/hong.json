@@ -1,0 +1,3949 @@
+{
+ "skeleton": {
+  "hash": "hong_odin_brawler_skills_v1",
+  "spine": "4.3.26",
+  "x": -300,
+  "y": 0,
+  "width": 600,
+  "height": 1500,
+  "images": "./images_hong/",
+  "audio": ""
+ },
+ "bones": [
+  {
+   "name": "root"
+  },
+  {
+   "name": "pose_swap",
+   "parent": "root",
+   "x": 0.0,
+   "y": 0.0
+  },
+  {
+   "name": "hip",
+   "parent": "root",
+   "x": 0.0,
+   "y": 655.0
+  },
+  {
+   "name": "thigh_b",
+   "parent": "hip",
+   "x": 12.0,
+   "y": 0.0
+  },
+  {
+   "name": "shin_b",
+   "parent": "thigh_b",
+   "x": -6.0,
+   "y": -285.0
+  },
+  {
+   "name": "torso",
+   "parent": "hip",
+   "x": -4.0,
+   "y": 120.0
+  },
+  {
+   "name": "arm_b",
+   "parent": "torso",
+   "x": -12.0,
+   "y": 293.0
+  },
+  {
+   "name": "hair_back",
+   "parent": "torso",
+   "x": -34.0,
+   "y": 455.0
+  },
+  {
+   "name": "head",
+   "parent": "torso",
+   "x": 24.0,
+   "y": 369.0
+  },
+  {
+   "name": "thigh_f",
+   "parent": "hip",
+   "x": 0.0,
+   "y": 0.0
+  },
+  {
+   "name": "shin_f",
+   "parent": "thigh_f",
+   "x": -6.0,
+   "y": -285.0
+  },
+  {
+   "name": "skirt",
+   "parent": "hip",
+   "x": -4.0,
+   "y": 120.0
+  },
+  {
+   "name": "arm_f",
+   "parent": "torso",
+   "x": -30.0,
+   "y": 293.0
+  },
+  {
+   "name": "vfx",
+   "parent": "root"
+  }
+ ],
+ "slots": [
+  {
+   "name": "arm_b",
+   "bone": "arm_b",
+   "color": "7d768aff",
+   "attachment": "arm"
+  },
+  {
+   "name": "thigh_b",
+   "bone": "thigh_b",
+   "color": "ccc7d6ff",
+   "attachment": "thigh"
+  },
+  {
+   "name": "shin_b",
+   "bone": "shin_b",
+   "color": "ccc7d6ff",
+   "attachment": "shin"
+  },
+  {
+   "name": "hair_back",
+   "bone": "hair_back",
+   "attachment": "hair_back"
+  },
+  {
+   "name": "torso",
+   "bone": "torso",
+   "attachment": "torso"
+  },
+  {
+   "name": "head",
+   "bone": "head",
+   "attachment": "head"
+  },
+  {
+   "name": "thigh_f",
+   "bone": "thigh_f",
+   "attachment": "thigh"
+  },
+  {
+   "name": "shin_f",
+   "bone": "shin_f",
+   "attachment": "shin"
+  },
+  {
+   "name": "skirt",
+   "bone": "skirt",
+   "attachment": "skirt"
+  },
+  {
+   "name": "arm_f",
+   "bone": "arm_f",
+   "attachment": "arm"
+  },
+  {
+   "name": "action_pose",
+   "bone": "pose_swap"
+  },
+  {
+   "name": "vfx",
+   "bone": "vfx",
+   "blend": "additive"
+  }
+ ],
+ "skins": [
+  {
+   "name": "default",
+   "attachments": {
+    "arm_b": {
+     "arm": {
+      "x": 14.5,
+      "y": -216.5,
+      "width": 141,
+      "height": 513
+     }
+    },
+    "thigh_b": {
+     "thigh": {
+      "x": 1.0,
+      "y": -131.5,
+      "width": 202,
+      "height": 375
+     }
+    },
+    "shin_b": {
+     "shin": {
+      "x": 25.5,
+      "y": -177.0,
+      "width": 211,
+      "height": 420
+     }
+    },
+    "hair_back": {
+     "hair_back": {
+      "x": -82.5,
+      "y": -205.5,
+      "width": 199,
+      "height": 627
+     }
+    },
+    "torso": {
+     "torso": {
+      "x": 34.5,
+      "y": 172.0,
+      "width": 261,
+      "height": 432
+     }
+    },
+    "head": {
+     "head": {
+      "x": -21.5,
+      "y": 107.5,
+      "width": 227,
+      "height": 265
+     }
+    },
+    "thigh_f": {
+     "thigh": {
+      "x": 1.0,
+      "y": -131.5,
+      "width": 202,
+      "height": 375
+     }
+    },
+    "shin_f": {
+     "shin": {
+      "x": 25.5,
+      "y": -177.0,
+      "width": 211,
+      "height": 420
+     }
+    },
+    "skirt": {
+     "skirt": {
+      "x": -1.5,
+      "y": -57.5,
+      "width": 279,
+      "height": 177
+     }
+    },
+    "arm_f": {
+     "arm": {
+      "x": 14.5,
+      "y": -216.5,
+      "width": 141,
+      "height": 513
+     }
+    },
+    "action_pose": {
+     "pose_atk1_sweep": {
+      "x": 60.12,
+      "y": 458.5,
+      "width": 1242,
+      "height": 933
+     },
+     "pose_atk2_roundhouse": {
+      "x": 142.0,
+      "y": 680.5,
+      "width": 1272,
+      "height": 1377
+     },
+     "pose_atk3_launcher": {
+      "x": 269.5,
+      "y": 711.0,
+      "width": 1143,
+      "height": 1438
+     },
+     "pose_air_kick": {
+      "x": 87.68,
+      "y": 742.88,
+      "width": 1096,
+      "height": 1048
+     },
+     "pose_tenzan": {
+      "x": -365.0,
+      "y": 632.5,
+      "width": 846,
+      "height": 1287
+     },
+     "pose_arashi": {
+      "x": 155.5,
+      "y": 624.5,
+      "width": 1179,
+      "height": 1275
+     },
+     "pose_windmill": {
+      "x": 102.5,
+      "y": 520.5,
+      "width": 1371,
+      "height": 1065
+     },
+     "pose_dodge": {
+      "x": -170.0,
+      "y": 468.0,
+      "width": 930,
+      "height": 960
+     },
+     "pose_battle_idle": {
+      "x": -327.0,
+      "y": 668.0,
+      "width": 818,
+      "height": 1358
+     },
+     "pose_dash_a": {
+      "x": 386.5,
+      "y": 639.0,
+      "width": 997,
+      "height": 1300
+     },
+     "pose_dash_b": {
+      "x": -386.5,
+      "y": 650.0,
+      "width": 1115,
+      "height": 1328
+     },
+     "pose_jump_up": {
+      "x": 247.5,
+      "y": 690.0,
+      "width": 855,
+      "height": 1402
+     }
+    },
+    "vfx": {
+     "vfx_crimson_slash": {
+      "width": 2582,
+      "height": 1479
+     }
+    }
+   }
+  }
+ ],
+ "animations": {
+  "idle": {
+   "bones": {
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.35,
+       "x": 0,
+       "y": -16
+      },
+      {
+       "time": 0.7,
+       "x": 0,
+       "y": -24
+      },
+      {
+       "time": 1.05,
+       "x": 0,
+       "y": -8
+      },
+      {
+       "time": 1.4,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -3
+      },
+      {
+       "time": 0.45,
+       "value": -7
+      },
+      {
+       "time": 0.95,
+       "value": -4
+      },
+      {
+       "time": 1.4,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 3
+      },
+      {
+       "time": 0.55,
+       "value": 7
+      },
+      {
+       "time": 1.05,
+       "value": 4
+      },
+      {
+       "time": 1.4,
+       "value": 3
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -8
+      },
+      {
+       "time": 0.45,
+       "value": -18
+      },
+      {
+       "time": 0.95,
+       "value": -11
+      },
+      {
+       "time": 1.4,
+       "value": -8
+      }
+     ]
+    },
+    "skirt": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -2
+      },
+      {
+       "time": 0.5,
+       "value": -7
+      },
+      {
+       "time": 1.0,
+       "value": -3
+      },
+      {
+       "time": 1.4,
+       "value": -2
+      }
+     ]
+    },
+    "arm_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 12
+      },
+      {
+       "time": 0.5,
+       "value": 20
+      },
+      {
+       "time": 1.0,
+       "value": 14
+      },
+      {
+       "time": 1.4,
+       "value": 12
+      }
+     ]
+    },
+    "arm_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -14
+      },
+      {
+       "time": 0.5,
+       "value": -22
+      },
+      {
+       "time": 1.0,
+       "value": -16
+      },
+      {
+       "time": 1.4,
+       "value": -14
+      }
+     ]
+    },
+    "thigh_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 10
+      },
+      {
+       "time": 0.7,
+       "value": 18
+      },
+      {
+       "time": 1.4,
+       "value": 10
+      }
+     ]
+    },
+    "shin_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.7,
+       "value": -22
+      },
+      {
+       "time": 1.4,
+       "value": -12
+      }
+     ]
+    },
+    "thigh_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.7,
+       "value": -18
+      },
+      {
+       "time": 1.4,
+       "value": -12
+      }
+     ]
+    },
+    "shin_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -8
+      },
+      {
+       "time": 0.7,
+       "value": -16
+      },
+      {
+       "time": 1.4,
+       "value": -8
+      }
+     ]
+    }
+   }
+  },
+  "run": {
+   "bones": {
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": -24
+      },
+      {
+       "time": 0.14,
+       "x": 0,
+       "y": 12
+      },
+      {
+       "time": 0.28,
+       "x": 0,
+       "y": -24
+      },
+      {
+       "time": 0.42,
+       "x": 0,
+       "y": 12
+      },
+      {
+       "time": 0.56,
+       "x": 0,
+       "y": -24
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -18
+      },
+      {
+       "time": 0.14,
+       "value": -14
+      },
+      {
+       "time": 0.28,
+       "value": -18
+      },
+      {
+       "time": 0.42,
+       "value": -14
+      },
+      {
+       "time": 0.56,
+       "value": -18
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 15
+      },
+      {
+       "time": 0.14,
+       "value": 11
+      },
+      {
+       "time": 0.28,
+       "value": 15
+      },
+      {
+       "time": 0.42,
+       "value": 11
+      },
+      {
+       "time": 0.56,
+       "value": 15
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -14
+      },
+      {
+       "time": 0.14,
+       "value": -22
+      },
+      {
+       "time": 0.28,
+       "value": -14
+      },
+      {
+       "time": 0.42,
+       "value": -22
+      },
+      {
+       "time": 0.56,
+       "value": -14
+      }
+     ]
+    },
+    "thigh_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 48
+      },
+      {
+       "time": 0.14,
+       "value": 10
+      },
+      {
+       "time": 0.28,
+       "value": -34
+      },
+      {
+       "time": 0.42,
+       "value": 15
+      },
+      {
+       "time": 0.56,
+       "value": 48
+      }
+     ]
+    },
+    "shin_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -18
+      },
+      {
+       "time": 0.14,
+       "value": -64
+      },
+      {
+       "time": 0.28,
+       "value": -50
+      },
+      {
+       "time": 0.42,
+       "value": -28
+      },
+      {
+       "time": 0.56,
+       "value": -18
+      }
+     ]
+    },
+    "thigh_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -34
+      },
+      {
+       "time": 0.14,
+       "value": 15
+      },
+      {
+       "time": 0.28,
+       "value": 48
+      },
+      {
+       "time": 0.42,
+       "value": 10
+      },
+      {
+       "time": 0.56,
+       "value": -34
+      }
+     ]
+    },
+    "shin_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -50
+      },
+      {
+       "time": 0.14,
+       "value": -28
+      },
+      {
+       "time": 0.28,
+       "value": -18
+      },
+      {
+       "time": 0.42,
+       "value": -64
+      },
+      {
+       "time": 0.56,
+       "value": -50
+      }
+     ]
+    },
+    "arm_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -36
+      },
+      {
+       "time": 0.14,
+       "value": 24
+      },
+      {
+       "time": 0.28,
+       "value": 38
+      },
+      {
+       "time": 0.42,
+       "value": -18
+      },
+      {
+       "time": 0.56,
+       "value": -36
+      }
+     ]
+    },
+    "arm_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 38
+      },
+      {
+       "time": 0.14,
+       "value": -18
+      },
+      {
+       "time": 0.28,
+       "value": -36
+      },
+      {
+       "time": 0.42,
+       "value": 24
+      },
+      {
+       "time": 0.56,
+       "value": 38
+      }
+     ]
+    },
+    "skirt": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -14
+      },
+      {
+       "time": 0.14,
+       "value": -20
+      },
+      {
+       "time": 0.28,
+       "value": -14
+      },
+      {
+       "time": 0.42,
+       "value": -20
+      },
+      {
+       "time": 0.56,
+       "value": -14
+      }
+     ]
+    }
+   }
+  },
+  "jump": {
+   "bones": {
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.2,
+       "value": -8
+      },
+      {
+       "time": 0.4,
+       "value": -10
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -18
+      },
+      {
+       "time": 0.2,
+       "value": -26
+      },
+      {
+       "time": 0.4,
+       "value": -18
+      }
+     ]
+    },
+    "thigh_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 46
+      },
+      {
+       "time": 0.4,
+       "value": 38
+      }
+     ]
+    },
+    "shin_f": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -64
+      },
+      {
+       "time": 0.4,
+       "value": -52
+      }
+     ]
+    },
+    "thigh_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -18
+      },
+      {
+       "time": 0.4,
+       "value": -14
+      }
+     ]
+    },
+    "shin_b": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -44
+      },
+      {
+       "time": 0.4,
+       "value": -36
+      }
+     ]
+    }
+   }
+  },
+  "atk1_sweep": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "torso"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "head"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "skirt"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.05,
+       "name": null
+      },
+      {
+       "time": 0.28,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": null
+      },
+      {
+       "time": 0.05,
+       "name": "pose_atk1_sweep"
+      },
+      {
+       "time": 0.28,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0.05,
+       "x": -24,
+       "y": 0
+      },
+      {
+       "time": 0.11,
+       "x": 56,
+       "y": 0
+      },
+      {
+       "time": 0.24,
+       "x": 32,
+       "y": 0
+      },
+      {
+       "time": 0.28,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.05,
+       "x": 0.94,
+       "y": 1.04
+      },
+      {
+       "time": 0.11,
+       "x": 1.07,
+       "y": 0.95
+      },
+      {
+       "time": 0.24,
+       "x": 1.0,
+       "y": 1.0
+      }
+     ]
+    },
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": -28
+      },
+      {
+       "time": 0.05,
+       "x": -12,
+       "y": -52
+      },
+      {
+       "time": 0.28,
+       "x": 0,
+       "y": -14
+      },
+      {
+       "time": 0.34,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.05,
+       "value": -22
+      },
+      {
+       "time": 0.28,
+       "value": -6
+      },
+      {
+       "time": 0.34,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 12
+      },
+      {
+       "time": 0.05,
+       "value": 22
+      },
+      {
+       "time": 0.28,
+       "value": 6
+      },
+      {
+       "time": 0.34,
+       "value": 3
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -18
+      },
+      {
+       "time": 0.05,
+       "value": -8
+      },
+      {
+       "time": 0.28,
+       "value": -32
+      },
+      {
+       "time": 0.34,
+       "value": -10
+      }
+     ]
+    }
+   }
+  },
+  "atk2_roundhouse": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "torso"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "head"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "skirt"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.34,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": null
+      },
+      {
+       "time": 0.06,
+       "name": "pose_atk2_roundhouse"
+      },
+      {
+       "time": 0.34,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0.06,
+       "x": -18,
+       "y": 0
+      },
+      {
+       "time": 0.13,
+       "x": 62,
+       "y": 12
+      },
+      {
+       "time": 0.26,
+       "x": 36,
+       "y": 0
+      },
+      {
+       "time": 0.34,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0.06,
+       "value": 4
+      },
+      {
+       "time": 0.13,
+       "value": -3
+      },
+      {
+       "time": 0.26,
+       "value": 0
+      },
+      {
+       "time": 0.34,
+       "value": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.06,
+       "x": 0.93,
+       "y": 1.05
+      },
+      {
+       "time": 0.13,
+       "x": 1.08,
+       "y": 0.96
+      },
+      {
+       "time": 0.26,
+       "x": 1.0,
+       "y": 1.0
+      }
+     ]
+    },
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": -18
+      },
+      {
+       "time": 0.06,
+       "x": -16,
+       "y": -42
+      },
+      {
+       "time": 0.34,
+       "x": 0,
+       "y": -10
+      },
+      {
+       "time": 0.4,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -10
+      },
+      {
+       "time": 0.06,
+       "value": -22
+      },
+      {
+       "time": 0.34,
+       "value": -5
+      },
+      {
+       "time": 0.4,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 10
+      },
+      {
+       "time": 0.06,
+       "value": 22
+      },
+      {
+       "time": 0.34,
+       "value": 5
+      },
+      {
+       "time": 0.4,
+       "value": 3
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -16
+      },
+      {
+       "time": 0.06,
+       "value": -6
+      },
+      {
+       "time": 0.34,
+       "value": -36
+      },
+      {
+       "time": 0.4,
+       "value": -12
+      }
+     ]
+    }
+   }
+  },
+  "atk3_axe_launcher": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "torso"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "head"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "skirt"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.06,
+       "name": null
+      },
+      {
+       "time": 0.38,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": null
+      },
+      {
+       "time": 0.06,
+       "name": "pose_atk3_launcher"
+      },
+      {
+       "time": 0.38,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0.06,
+       "x": -20,
+       "y": -16
+      },
+      {
+       "time": 0.15,
+       "x": 58,
+       "y": 38
+      },
+      {
+       "time": 0.3,
+       "x": 30,
+       "y": 14
+      },
+      {
+       "time": 0.38,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0.06,
+       "value": -4
+      },
+      {
+       "time": 0.15,
+       "value": 5
+      },
+      {
+       "time": 0.3,
+       "value": 1
+      },
+      {
+       "time": 0.38,
+       "value": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.06,
+       "x": 0.95,
+       "y": 0.92
+      },
+      {
+       "time": 0.15,
+       "x": 1.06,
+       "y": 1.08
+      },
+      {
+       "time": 0.3,
+       "x": 1.0,
+       "y": 1.0
+      }
+     ]
+    },
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": -24
+      },
+      {
+       "time": 0.06,
+       "x": -16,
+       "y": -54
+      },
+      {
+       "time": 0.38,
+       "x": 0,
+       "y": -10
+      },
+      {
+       "time": 0.44,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -14
+      },
+      {
+       "time": 0.06,
+       "value": -26
+      },
+      {
+       "time": 0.38,
+       "value": -6
+      },
+      {
+       "time": 0.44,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 14
+      },
+      {
+       "time": 0.06,
+       "value": 26
+      },
+      {
+       "time": 0.38,
+       "value": 6
+      },
+      {
+       "time": 0.44,
+       "value": 3
+      }
+     ]
+    }
+   }
+  },
+  "air_kick": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "torso"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "head"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "skirt"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.03,
+       "name": null
+      },
+      {
+       "time": 0.3,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": null
+      },
+      {
+       "time": 0.03,
+       "name": "pose_air_kick"
+      },
+      {
+       "time": 0.3,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0.03,
+       "x": -24,
+       "y": 18
+      },
+      {
+       "time": 0.12,
+       "x": 66,
+       "y": -18
+      },
+      {
+       "time": 0.26,
+       "x": 36,
+       "y": -6
+      },
+      {
+       "time": 0.3,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0.03,
+       "value": 6
+      },
+      {
+       "time": 0.12,
+       "value": -5
+      },
+      {
+       "time": 0.26,
+       "value": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.03,
+       "x": 0.94,
+       "y": 1.04
+      },
+      {
+       "time": 0.12,
+       "x": 1.08,
+       "y": 0.96
+      },
+      {
+       "time": 0.26,
+       "x": 1.0,
+       "y": 1.0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.3,
+       "value": -8
+      }
+     ]
+    },
+    "hair_back": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -40
+      },
+      {
+       "time": 0.3,
+       "value": -44
+      }
+     ]
+    }
+   }
+  },
+  "ultimate_crimson_kick": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "arm"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "arm"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "thigh"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "thigh"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "shin"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "shin"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "hair_back"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "torso"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "torso"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "torso"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "head"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "head"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "head"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "thigh"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "thigh"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "thigh"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "shin"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "shin"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "shin"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "skirt"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "skirt"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "skirt"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": "arm"
+      },
+      {
+       "time": 0.1,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "arm"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "arm"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 1.28,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0.0,
+       "name": null
+      },
+      {
+       "time": 0.1,
+       "name": "pose_atk2_roundhouse"
+      },
+      {
+       "time": 0.48,
+       "name": null
+      },
+      {
+       "time": 0.48,
+       "name": "pose_atk3_launcher"
+      },
+      {
+       "time": 0.88,
+       "name": null
+      },
+      {
+       "time": 0.88,
+       "name": "pose_air_kick"
+      },
+      {
+       "time": 1.28,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0.1,
+       "x": -20,
+       "y": 0
+      },
+      {
+       "time": 0.22,
+       "x": 72,
+       "y": 24
+      },
+      {
+       "time": 0.48,
+       "x": 20,
+       "y": 10
+      },
+      {
+       "time": 0.62,
+       "x": 84,
+       "y": 56
+      },
+      {
+       "time": 0.88,
+       "x": 30,
+       "y": 32
+      },
+      {
+       "time": 1.04,
+       "x": 110,
+       "y": -10
+      },
+      {
+       "time": 1.28,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.1,
+       "x": 0.94,
+       "y": 1.06
+      },
+      {
+       "time": 0.22,
+       "x": 1.1,
+       "y": 0.96
+      },
+      {
+       "time": 0.48,
+       "x": 0.96,
+       "y": 1.04
+      },
+      {
+       "time": 0.62,
+       "x": 1.08,
+       "y": 1.08
+      },
+      {
+       "time": 0.88,
+       "x": 0.96,
+       "y": 1.04
+      },
+      {
+       "time": 1.04,
+       "x": 1.12,
+       "y": 0.96
+      },
+      {
+       "time": 1.28,
+       "x": 1.0,
+       "y": 1.0
+      }
+     ]
+    },
+    "hip": {
+     "translate": [
+      {
+       "time": 0.0,
+       "x": 0,
+       "y": -22
+      },
+      {
+       "time": 0.1,
+       "x": -18,
+       "y": -48
+      },
+      {
+       "time": 1.28,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 1.35,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    },
+    "torso": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": -12
+      },
+      {
+       "time": 0.1,
+       "value": -24
+      },
+      {
+       "time": 1.28,
+       "value": -4
+      },
+      {
+       "time": 1.35,
+       "value": -3
+      }
+     ]
+    },
+    "head": {
+     "rotate": [
+      {
+       "time": 0.0,
+       "value": 12
+      },
+      {
+       "time": 0.1,
+       "value": 24
+      },
+      {
+       "time": 1.28,
+       "value": 4
+      },
+      {
+       "time": 1.35,
+       "value": 3
+      }
+     ]
+    }
+   }
+  },
+  "skill_tenzan_kick": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.9,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_jump_up"
+      },
+      {
+       "time": 0.22,
+       "name": "pose_tenzan"
+      },
+      {
+       "time": 0.66,
+       "name": "pose_battle_idle"
+      },
+      {
+       "time": 0.9,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.22,
+       "x": 30,
+       "y": 300
+      },
+      {
+       "time": 0.36,
+       "x": 60,
+       "y": 420
+      },
+      {
+       "time": 0.58,
+       "x": 90,
+       "y": 0
+      },
+      {
+       "time": 0.66,
+       "x": 90,
+       "y": 0
+      },
+      {
+       "time": 0.9,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0.22,
+       "value": 0
+      },
+      {
+       "time": 0.36,
+       "value": 8
+      },
+      {
+       "time": 0.58,
+       "value": -14
+      },
+      {
+       "time": 0.66,
+       "value": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0,
+       "x": 0.94,
+       "y": 1.06
+      },
+      {
+       "time": 0.22,
+       "x": 1,
+       "y": 1
+      },
+      {
+       "time": 0.58,
+       "x": 1,
+       "y": 1
+      },
+      {
+       "time": 0.62,
+       "x": 1.12,
+       "y": 0.88
+      },
+      {
+       "time": 0.78,
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  },
+  "skill_arashi_kick": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.7,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_dodge"
+      },
+      {
+       "time": 0.12,
+       "name": "pose_arashi"
+      },
+      {
+       "time": 0.7,
+       "name": null
+      }
+     ]
+    },
+    "vfx": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.16,
+       "name": "vfx_crimson_slash"
+      },
+      {
+       "time": 0.56,
+       "name": null
+      }
+     ],
+     "rgba": [
+      {
+       "time": 0.16,
+       "color": "ffffffff"
+      },
+      {
+       "time": 0.42,
+       "color": "ffffffcc"
+      },
+      {
+       "time": 0.56,
+       "color": "ffffff00"
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": -80,
+       "y": 0
+      },
+      {
+       "time": 0.12,
+       "x": 40,
+       "y": 0
+      },
+      {
+       "time": 0.4,
+       "x": 70,
+       "y": 0
+      },
+      {
+       "time": 0.7,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.12,
+       "x": 0.94,
+       "y": 1.05
+      },
+      {
+       "time": 0.2,
+       "x": 1.06,
+       "y": 0.97
+      },
+      {
+       "time": 0.4,
+       "x": 1,
+       "y": 1
+      }
+     ]
+    },
+    "vfx": {
+     "translate": [
+      {
+       "time": 0.16,
+       "x": 420,
+       "y": 900
+      },
+      {
+       "time": 0.56,
+       "x": 1150,
+       "y": 930
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.16,
+       "x": 0.35,
+       "y": 0.35
+      },
+      {
+       "time": 0.3,
+       "x": 0.6,
+       "y": 0.6
+      },
+      {
+       "time": 0.56,
+       "x": 0.75,
+       "y": 0.7
+      }
+     ],
+     "rotate": [
+      {
+       "time": 0.16,
+       "value": -10
+      },
+      {
+       "time": 0.56,
+       "value": 6
+      }
+     ]
+    }
+   }
+  },
+  "skill_windmill": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 1.25,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_battle_idle"
+      },
+      {
+       "time": 0.1,
+       "name": "pose_windmill"
+      },
+      {
+       "time": 1.05,
+       "name": "pose_battle_idle"
+      },
+      {
+       "time": 1.25,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.1,
+       "x": 0,
+       "y": -10
+      },
+      {
+       "time": 0.55,
+       "x": 40,
+       "y": 10
+      },
+      {
+       "time": 1.05,
+       "x": 0,
+       "y": -10
+      },
+      {
+       "time": 1.25,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0.1,
+       "x": 1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.23,
+       "x": -1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.36,
+       "x": 1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.49,
+       "x": -1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.62,
+       "x": 1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.75,
+       "x": -1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 0.88,
+       "x": 1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 1.01,
+       "x": -1,
+       "y": 1,
+       "curve": "stepped"
+      },
+      {
+       "time": 1.05,
+       "x": 1,
+       "y": 1,
+       "curve": "stepped"
+      }
+     ]
+    }
+   }
+  },
+  "skill_dodge": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.55,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_dodge"
+      },
+      {
+       "time": 0.55,
+       "name": null
+      }
+     ],
+     "rgba": [
+      {
+       "time": 0,
+       "color": "ffffffff"
+      },
+      {
+       "time": 0.06,
+       "color": "ffffff55"
+      },
+      {
+       "time": 0.14,
+       "color": "ffffffcc"
+      },
+      {
+       "time": 0.22,
+       "color": "ffffff55"
+      },
+      {
+       "time": 0.32,
+       "color": "ffffffff"
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.2,
+       "x": -320,
+       "y": 20
+      },
+      {
+       "time": 0.38,
+       "x": -360,
+       "y": 0
+      },
+      {
+       "time": 0.55,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    }
+   }
+  },
+  "battle_idle": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_battle_idle"
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "scale": [
+      {
+       "time": 0,
+       "x": 1,
+       "y": 1
+      },
+      {
+       "time": 0.6,
+       "x": 1.01,
+       "y": 1.02
+      },
+      {
+       "time": 1.2,
+       "x": 1,
+       "y": 1
+      }
+     ],
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.6,
+       "x": 0,
+       "y": -6
+      },
+      {
+       "time": 1.2,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    }
+   }
+  },
+  "dash": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_dash_a"
+      },
+      {
+       "time": 0.18,
+       "name": "pose_dash_b"
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.09,
+       "x": 0,
+       "y": 26
+      },
+      {
+       "time": 0.18,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.27,
+       "x": 0,
+       "y": 26
+      },
+      {
+       "time": 0.36,
+       "x": 0,
+       "y": 0
+      }
+     ]
+    }
+   }
+  },
+  "jump_up": {
+   "slots": {
+    "arm_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "arm"
+      }
+     ]
+    },
+    "thigh_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_b": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "shin"
+      }
+     ]
+    },
+    "hair_back": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "hair_back"
+      }
+     ]
+    },
+    "torso": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "torso"
+      }
+     ]
+    },
+    "head": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "head"
+      }
+     ]
+    },
+    "thigh_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "thigh"
+      }
+     ]
+    },
+    "shin_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "shin"
+      }
+     ]
+    },
+    "skirt": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "skirt"
+      }
+     ]
+    },
+    "arm_f": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": null
+      },
+      {
+       "time": 0.8,
+       "name": "arm"
+      }
+     ]
+    },
+    "action_pose": {
+     "attachment": [
+      {
+       "time": 0,
+       "name": "pose_battle_idle"
+      },
+      {
+       "time": 0.08,
+       "name": "pose_jump_up"
+      },
+      {
+       "time": 0.62,
+       "name": "pose_battle_idle"
+      },
+      {
+       "time": 0.8,
+       "name": null
+      }
+     ]
+    }
+   },
+   "bones": {
+    "pose_swap": {
+     "translate": [
+      {
+       "time": 0,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.08,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.34,
+       "x": 0,
+       "y": 360
+      },
+      {
+       "time": 0.62,
+       "x": 0,
+       "y": 0
+      },
+      {
+       "time": 0.8,
+       "x": 0,
+       "y": 0
+      }
+     ],
+     "scale": [
+      {
+       "time": 0,
+       "x": 1.06,
+       "y": 0.92
+      },
+      {
+       "time": 0.08,
+       "x": 0.95,
+       "y": 1.06
+      },
+      {
+       "time": 0.3,
+       "x": 1,
+       "y": 1
+      },
+      {
+       "time": 0.62,
+       "x": 1.08,
+       "y": 0.92
+      },
+      {
+       "time": 0.72,
+       "x": 1,
+       "y": 1
+      }
+     ]
+    }
+   }
+  }
+ }
+}

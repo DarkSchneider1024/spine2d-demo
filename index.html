@@ -14,9 +14,14 @@
   .bar { display: flex; flex-wrap: wrap; gap: 6px; }
   .bar button { border: 1px solid #c9b9ad; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
   .bar button.on { background: #8c1c24; color: #fff; border-color: #8c1c24; }
-  #player { flex: 1; min-height: 0; min-width: 0; width: 100%; position: relative; overflow: hidden; }
-  #player .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #player canvas { display: block; width: 100% !important; height: 100% !important; }
+  #stage { flex: 1; min-height: 0; min-width: 0; width: 100%; position: relative; overflow: hidden; }
+  #player, #fight { position: absolute; inset: 0; overflow: hidden; }
+  #fight { visibility: hidden; }
+  #stage.fighting #player { visibility: hidden; }
+  #stage.fighting #fight { visibility: visible; }
+  #stage .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #stage canvas { display: block; width: 100% !important; height: 100% !important; }
+  .bar .tag { font-size: 13px; color: #8c1c24; align-self: center; margin-right: 2px; }
   footer { font-size: 12px; color: #777; padding: 4px 14px 10px; }
 </style>
 </head>
@@ -43,9 +48,26 @@
       <button data-a="touch">觸碰</button>
       <button data-a="blink">眨眼</button>
     </div>
+    <div class="bar" id="fightbar" style="margin-top:6px">
+      <span class="tag">打鬥</span>
+      <button data-f="battle_idle">戰鬥待機</button>
+      <button data-f="run">跑步</button>
+      <button data-f="dash">衝刺跑</button>
+      <button data-f="jump">跳躍</button>
+      <button data-f="jump_up">空中躍起</button>
+      <button data-f="atk1_sweep">掃腿</button>
+      <button data-f="atk2_roundhouse">迴旋踢</button>
+      <button data-f="atk3_axe_launcher">上挑踢</button>
+      <button data-f="air_kick">空中踢</button>
+      <button data-f="skill_tenzan_kick">天殘腳</button>
+      <button data-f="skill_arashi_kick">嵐腳</button>
+      <button data-f="skill_windmill">風車</button>
+      <button data-f="skill_dodge">殘影閃避</button>
+      <button data-f="ultimate_crimson_kick">大招：緋紅迴旋踢</button>
+    </div>
   </header>
-  <div id="player"></div>
-  <footer>點角色會有觸碰反應。看滑鼠模式下，臉和瀏海會跟著游標用折紙方式轉向。</footer>
+  <div id="stage"><div id="player"></div><div id="fight"></div></div>
+  <footer>點角色會有觸碰反應。看滑鼠模式下，臉和瀏海會跟著游標用折紙方式轉向。打鬥那排是紅的側面格鬥骨架，招式結束會回到戰鬥待機。</footer>
 </div>
 <script>
 (async () => {
@@ -96,8 +118,10 @@
     }, 2200 + Math.random() * 3500);
   }
   const LOOPS = ['idle', 'head_turn'];
-  function mark(a) { document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); }
+  const stage = document.getElementById('stage');
+  function mark(a) { document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', (b.dataset.a || b.dataset.f) === a)); }
   function play(a) {
+    stage.classList.remove('fighting');
     mark(a); mode = a; touching = false;
     if (!player.animationState) return;
     const st = player.animationState;
@@ -108,7 +132,39 @@
       st.addAnimation(0, 'idle', true, 0).listener = { start: () => { if (mode === a) { mode = 'idle'; mark('idle'); } } };
     }
   }
-  document.querySelectorAll('.bar button').forEach(b => b.onclick = () => play(b.dataset.a));
+  document.querySelectorAll('.bar button[data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
+
+  // 打鬥：紅的側面格鬥骨架（招式是整張姿勢圖換圖，所以不做混合）
+  const FIGHT_LOOPS = ['battle_idle', 'run', 'dash'];
+  let fighter = null, fightReady = false, pending = null;
+  function fightPlay(a) {
+    const st = fighter.animationState;
+    st.setAnimation(0, a, FIGHT_LOOPS.includes(a));
+    if (!FIGHT_LOOPS.includes(a)) {
+      st.addAnimation(0, 'battle_idle', true, 0).listener = { start: () => { if (mode === 'fight:' + a) { mode = 'fight:battle_idle'; mark('battle_idle'); } } };
+    }
+  }
+  function fight(a) {
+    stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
+    if (!fighter) {
+      pending = a;
+      fighter = new spine.SpinePlayer(document.getElementById('fight'), {
+        jsonUrl: 'assets/hong_brawler/hong.json',
+        atlasUrl: 'assets/hong_brawler/hong.atlas',
+        animation: 'battle_idle',
+        premultipliedAlpha: false,
+        defaultMix: 0,
+        backgroundColor: '#f7efe8',
+        showControls: false,
+        viewport: { x: -700, y: -60, width: 1400, height: 1760, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+        success: () => { fightReady = true; if (pending) fightPlay(pending); pending = null; }
+      });
+      return;
+    }
+    if (fightReady) fightPlay(a); else pending = a;
+  }
+  document.querySelectorAll('.bar button[data-f]').forEach(b => b.onclick = () => fight(b.dataset.f));
+
   el.addEventListener('click', () => {
     if (!player.animationState) return;
     touching = true;
