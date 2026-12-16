@@ -6,13 +6,15 @@ bounds:0,0,452,1253
 leg_b
 bounds:454,0,479,1219
 hair_back
-bounds:935,0,447,976
+bounds:935,0,502,976
 arm_f
-bounds:1384,0,346,812
+bounds:1439,0,346,812
 vfx_slash
 bounds:0,1255,1291,739
 arm_b
 bounds:1293,1255,433,738
+neck_fill
+bounds:1728,1255,255,275
 
 hong_side_2.png
 size:2048,2048

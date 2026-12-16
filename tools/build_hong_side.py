@@ -17,7 +17,7 @@ CX, FOOT = 876.0, 2266.0
 def W(x, y): return (x - CX, FOOT - y)
 def sstep(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def r(v, n=2): return round(float(v), n)
-FILES = {'hair_back': 'hair_back', 'arm_b': 'arm_near', 'leg_b': 'leg_far', 'leg_f': 'leg_near',
+FILES = {'hair_back': 'hair_back', 'neck_fill': 'neck_fill', 'arm_b': 'arm_near', 'leg_b': 'leg_far', 'leg_f': 'leg_near',
          'torso': 'torso', 'skirt': 'skirt', 'arm_f': 'arm_far', 'head': 'head'}
 
 # ---------------- bones (setup rotation 0: world = translation only) ----------------
@@ -44,7 +44,8 @@ for s in 'fb':
     bone(f'thigh_{s}', 'hip', *J[f'thigh_{s}']); bone(f'shin_{s}', f'thigh_{s}', *J[f'shin_{s}']); bone(f'foot_{s}', f'shin_{s}', *J[f'foot_{s}'])
     bone(f'upper_{s}', 'chest', *J[f'upper_{s}']); bone(f'fore_{s}', f'upper_{s}', *J[f'fore_{s}']); bone(f'hand_{s}', f'fore_{s}', *J[f'hand_{s}'])
 bone('skirt', 'hip', *J['skirt']); bone('skirt_hem', 'skirt', *J['skirt_hem'])
-HB = [(800, 250), (745, 520), (660, 760), (575, 960), (520, 1120)]
+bone('skirt_f', 'skirt', 1060, 1010); bone('skirt_b', 'skirt', 700, 1010)   # front / back flaps lift with the legs
+HB = [(800, 250), (760, 610), (660, 800), (575, 980), (520, 1120)]   # hair_1 starts below where the head layer's hair ends
 for i in range(4):
     (x0, y0), (x1, y1) = HB[i], HB[i + 1]
     ang = math.degrees(math.atan2(-(y1 - y0), x1 - x0))
@@ -122,11 +123,20 @@ def by_y(names, ys):
 
 hair_ys = [y for _, y in HB[:4]]
 attach('hair_back', 'hair_0', 30, by_y([f'hair_{i}' for i in range(4)], hair_ys))
+attach('neck_fill', 'chest', 24)
 attach('arm_b', 'upper_b', 22, limb('upper_b', 'fore_b', 'hand_b', 45, 22))
 attach('leg_b', 'thigh_b', 30, limb('thigh_b', 'shin_b', 'foot_b', 55, 30))
-attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30))
 attach('torso', 'chest', 24, by_y(['head', 'chest', 'hip'], [470, 560, 960]))
-attach('skirt', 'skirt', 22, by_y(['skirt', 'skirt_hem'], [1030, 1290]))
+attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30))   # near leg in front of the body (high kicks), still under the skirt
+def skirt_w(px):
+    base = by_y(['skirt', 'skirt_hem'], [1030, 1290])(px); out = []
+    for (x, y), inf in zip(px, base):
+        v = float(sstep((y - 1030) / 200))
+        wf = float(sstep((x - 840) / 200)) * v; wb = float(sstep((800 - x) / 120)) * v
+        k = max(0.0, 1 - wf - wb)
+        out.append([(b, w * k) for b, w in inf] + [('skirt_f', wf), ('skirt_b', wb)])
+    return out
+attach('skirt', 'skirt', 22, skirt_w)
 attach('arm_f', 'upper_f', 22, limb('upper_f', 'fore_f', 'hand_f', 45, 22))
 attach('head', 'head', 40)
 if VFX:
@@ -187,22 +197,39 @@ a.pos('hip', C(0), lambda t: -40 - 8 * bob(t))
 a.rot('skirt', lambda t: -1.5 * bob(t))
 anims['battle_idle'] = a.json()
 
-def cycle(dur, lean, stride, knee, arm, lift, bounce, speed=0):
-    a = Anim(dur)
-    ph = lambda t: 2 * math.pi * t / dur
-    a.rot('thigh_f', lambda t: stride * math.sin(ph(t)))
-    a.rot('thigh_b', lambda t: -stride * math.sin(ph(t)) - 8)
-    a.rot('shin_f', lambda t: -knee * (0.55 + 0.45 * math.sin(ph(t) - 1.7)))
-    a.rot('shin_b', lambda t: -knee * (0.55 + 0.45 * math.sin(ph(t) + math.pi - 1.7)))
-    a.rot('foot_f', lambda t: 10 * math.sin(ph(t) - 0.8)); a.rot('foot_b', lambda t: 10 * math.sin(ph(t) + math.pi - 0.8))
-    a.rot('upper_f', lambda t: arm * math.sin(ph(t)) + 10); a.rot('fore_f', C(85)); a.rot('hand_f', C(-10))
-    a.rot('upper_b', lambda t: -arm * math.sin(ph(t)) + 10); a.rot('fore_b', C(85)); a.rot('hand_b', C(-10))
-    a.rot('chest', lambda t: lean + 2 * math.sin(2 * ph(t))); a.rot('head', C(-lean * 0.5))
-    a.pos('hip', C(0), lambda t: -lift + bounce * abs(math.sin(ph(t))))
-    a.rot('hip', C(lean * 0.4)); a.rot('skirt', lambda t: -2 + 3 * math.sin(2 * ph(t)))
+def fk_sole(hip_rot, thigh, shin, foot, side):
+    """world (x, y) of the sole of leg <side> relative to the hip joint, for given rotations (degrees)"""
+    def R(a, v): a = math.radians(a); return (v[0] * math.cos(a) - v[1] * math.sin(a), v[0] * math.sin(a) + v[1] * math.cos(a))
+    hx, hy = BW['hip']; t = BW[f'thigh_{side}']; s_ = BW[f'shin_{side}']; f = BW[f'foot_{side}']
+    a1 = hip_rot; p = R(a1, (t[0] - hx, t[1] - hy))
+    a2 = a1 + thigh; q = R(a2, (s_[0] - t[0], s_[1] - t[1])); p = (p[0] + q[0], p[1] + q[1])
+    a3 = a2 + shin; q = R(a3, (f[0] - s_[0], f[1] - s_[1])); p = (p[0] + q[0], p[1] + q[1])
+    a4 = a3 + foot
+    sole = [R(a4, v) for v in ((-40, -150), (90, -160))]       # heel and toe, from the ankle
+    return min(p[1] + v[1] for v in sole) + hy
+
+def cycle(dur, lean, stride, knee, arm, flight):
+    """run cycle: legs half a cycle apart, knee folds most while the leg swings through,
+    hip height solved so the lower sole is on the ground (plus a short flight between steps)"""
+    a = Anim(dur, 60)
+    leg = {}
+    for side, off in (('f', 0.0), ('b', math.pi)):
+        th = lambda t, off=off: stride * math.sin(2 * math.pi * t / dur + off) + 6
+        sh = lambda t, off=off: -(22 + knee * max(0.0, math.cos(2 * math.pi * t / dur + off)) ** 1.4)
+        ft = lambda t, off=off: 18 * max(0.0, math.cos(2 * math.pi * t / dur + off)) - 6 * math.sin(2 * math.pi * t / dur + off)
+        a.rot(f'thigh_{side}', th); a.rot(f'shin_{side}', sh); a.rot(f'foot_{side}', ft); leg[side] = (th, sh, ft)
+    hip_rot = lean * 0.45
+    def hip_y(t):
+        low = min(fk_sole(hip_rot, *(g(t) for g in leg[sd]), sd) for sd in 'fb')
+        return -low + flight * max(0.0, math.sin(4 * math.pi * t / dur + 0.6)) ** 2
+    a.rot('hip', C(hip_rot)); a.pos('hip', C(0), hip_y)
+    a.rot('chest', lambda t: lean * 0.55 + 1.5 * math.sin(4 * math.pi * t / dur)); a.rot('head', C(-lean * 0.6))
+    a.rot('upper_f', lambda t: -arm * math.sin(2 * math.pi * t / dur) + 15); a.rot('fore_f', C(95)); a.rot('hand_f', C(-10))
+    a.rot('upper_b', lambda t: arm * math.sin(2 * math.pi * t / dur) + 15); a.rot('fore_b', C(95)); a.rot('hand_b', C(-10))
+    a.rot('skirt', lambda t: 3 + 3 * math.sin(4 * math.pi * t / dur))
     return a.json()
-anims['run'] = cycle(0.56, -12, 32, 70, 45, -20, 26)
-anims['dash'] = cycle(0.36, -26, 42, 95, 25, 0, 22)
+anims['run'] = cycle(0.56, -16, 34, 95, 40, 22)
+anims['dash'] = cycle(0.36, -30, 44, 120, 26, 30)
 
 def oneshot(dur, seq, extra=(), root=None, vfx=None, skirt=None):
     a = Anim(dur, 40)
@@ -274,7 +301,7 @@ a.rot('chest', lambda t: g['chest'] * (1 - up_t(t)) + 12 * up_t(t)); a.rot('head
 a.rot('upper_b', lambda t: g['upper_b'] * (1 - up_t(t)) + 175 * up_t(t)); a.rot('fore_b', lambda t: g['fore_b'] * (1 - up_t(t)) + 5 * up_t(t))
 a.rot('upper_f', lambda t: g['upper_f'] * (1 - up_t(t)) + 130 * up_t(t)); a.rot('fore_f', lambda t: g['fore_f'] * (1 - up_t(t)) + 30 * up_t(t))
 for n in ('hand_f', 'hand_b', 'foot_f', 'foot_b'): a.rot(n, C(g.get(n, 0)))
-a.rot('skirt', lambda t: 25 * up_t(t)); a.pos('root', C(0), C(0)); a.rot('hair_0', lambda t: 150 * up_t(t))
+a.rot('skirt', lambda t: 25 * up_t(t)); a.pos('root', C(0), C(0)); a.rot('hair_1', lambda t: 150 * up_t(t))
 anims['skill_windmill'] = a.json()
 # skill_dodge: hop back and lean away
 anims['skill_dodge'] = oneshot(0.55, [(0, g, Z), (0.1, G(chest=24, head=-10, thigh_f=40, shin_f=-50, thigh_b=-30, shin_b=-40, upper_f=-10, fore_f=60, upper_b=-30, fore_b=40), (-180, 40)),
@@ -304,6 +331,22 @@ for an in anims.values():
         an['bones'].setdefault(n, {}).setdefault('rotate', [{'time': 0, 'value': 0}])
     an['bones'].setdefault('hip', {}).setdefault('translate', [{'time': 0, 'x': 0, 'y': 0}])
     an['bones'].setdefault('root', {}).setdefault('translate', [{'time': 0, 'x': 0, 'y': 0}])
+
+def keyval(keys, t):
+    if t <= keys[0]['time']: return keys[0]['value']
+    for k0, k1 in zip(keys, keys[1:]):
+        if t <= k1['time']:
+            u = (t - k0['time']) / max(1e-6, k1['time'] - k0['time']); return k0['value'] + (k1['value'] - k0['value']) * u
+    return keys[-1]['value']
+for an in anims.values():
+    tf, tb = an['bones']['thigh_f']['rotate'], an['bones']['thigh_b']['rotate']
+    times = sorted({k['time'] for k in tf} | {k['time'] for k in tb})
+    fr, bk = [], []
+    for t in times:
+        f_, b_ = keyval(tf, t), keyval(tb, t)
+        fr.append({'time': t, 'value': r(min(32, max(0, 0.4 * (max(f_, b_) - 35))))})
+        bk.append({'time': t, 'value': r(-min(40, max(0, 0.5 * (max(-f_, -b_) - 20))))})
+    an['bones'].setdefault('skirt_f', {})['rotate'] = fr; an['bones'].setdefault('skirt_b', {})['rotate'] = bk
 
 # ---------------- atlas ----------------
 items = sorted(crops.items(), key=lambda kv: -kv[1][0].height)

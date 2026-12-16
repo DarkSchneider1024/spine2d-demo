@@ -90,6 +90,9 @@
 - 骨架：hip > chest > head（後髮 4 節，含物理），左右各 大腿 > 小腿 > 腳、上臂 > 前臂 > 手，裙子 2 節（下擺有物理）。手腳是一整條圖，用加權網格在膝蓋、手肘彎。
 - 部件疊放順序照答案圖：後髮、arm_near、leg_far、leg_near、身體、裙子、arm_far、頭（檔名的 near/far 和實際前後相反，arm_far 才在身體前面）。
 - 嵐腳和大招的紅色刀光沿用舊骨架的 `vfx_crimson_slash.png`（特效，不是身體部件）。
+- 跑步、衝刺跑：兩腳差半個週期，往前跨時膝蓋才彎，髖的高度每格算過讓較低的鞋底貼地，身體前傾。
+- 近側的腳畫在身體前面、裙子後面，所以上挑踢、天殘腳、大招抬腳時腳不會穿過身體；裙子加了前後兩片（skirt_f、skirt_b），跟著大腿的角度自動掀起。
+- `tools/prep_side2.py`（在複本上）：後髮補上原圖被頭和身體擋住、沒畫的地方，頭髮甩動時不會露出破洞；另做一張 `neck_fill` 墊在下巴和領口之間。
 
 驗收與近似（詳見 `tools/side_qa.py`、`tools/prep_side.py`）：
 
@@ -97,7 +100,7 @@
 - leg_near / leg_far 把黑絲畫到大腿根，但答案圖裙擺到絲襪口之間是皮膚。這裡先用 `prep_side.py` 在複本上把大腿補成膚色（原檔沒動），**建議重生兩條腿**。
 - 答案圖的手是張開的，招式裡沒有握拳。
 
-重建：`python3 tools/prep_side.py <側面_NB3 資料夾> side_v1`，再 `python3 tools/build_hong_side.py side_v1 assets/hong_side assets/hong_brawler/vfx_crimson_slash.png`。
+重建：`python3 tools/prep_side.py <側面_NB3 資料夾> side_v1`、`python3 tools/prep_side2.py side_v1 side_v2`，再 `python3 tools/build_hong_side.py side_v2 assets/hong_side assets/hong_brawler/vfx_crimson_slash.png`。
 `node tools/side_loadtest.mjs assets/hong_side` 檢查每個動畫能播；`tools/side_verify.mjs` + `tools/side_render.py` 出逐格圖。
 
 `assets/hong_brawler/` 是早上從 ai-vtuber 複製的舊側面骨架（qing-nikke-battle 的 images_hong 部件、整張換圖），QA 不合格，頁面已不再使用，只留著對照。
