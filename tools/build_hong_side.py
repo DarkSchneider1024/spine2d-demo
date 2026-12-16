@@ -97,8 +97,10 @@ def attach(name, slot_bone, cell, weights=None):
     skin[name] = {name: {'type': 'mesh', 'path': name, 'uvs': [r(v, 5) for v in uv.ravel()], 'triangles': tris,
                          'vertices': verts, 'hull': hull, 'width': w, 'height': h}}
 
-def limb(b0, b1, b2, bw1, bw2):
-    """three-bone limb: soft blend of width bw1 around the middle joint, bw2 around the end joint"""
+def limb(b0, b1, b2, bw1, bw2, root=None, ra=-70, rb=90):
+    """three-bone limb: soft blend of width bw1 around the middle joint, bw2 around the end joint.
+    root: the part of the limb above its pivot (ra..rb along the limb from the pivot) stays with that bone,
+    so the thigh stub tucked under the skirt folds in place instead of swinging out behind the hip"""
     P0, P1, P2 = (np.array(J[b]) for b in (b0, b1, b2))
     d1 = (P1 - P0) / np.linalg.norm(P1 - P0); d2 = (P2 - P1) / np.linalg.norm(P2 - P1)
     u1 = d1 + d2; u1 /= np.linalg.norm(u1)
@@ -107,7 +109,11 @@ def limb(b0, b1, b2, bw1, bw2):
         for p in px:
             s1 = float(np.dot(p - P1, u1)); s2 = float(np.dot(p - P2, d2))
             w1 = float(sstep((s1 + bw1) / (2 * bw1))); w2 = float(sstep((s2 + bw2) / (2 * bw2)))
-            out.append([(b0, 1 - w1), (b1, w1 * (1 - w2)), (b2, w1 * w2)])
+            wr = 0.0
+            if root:
+                s0 = float(np.dot(p - P0, d1)); wr = 1 - float(sstep((s0 - ra) / (rb - ra)))
+            inf = [(b0, (1 - w1) * (1 - wr)), (b1, w1 * (1 - w2) * (1 - wr)), (b2, w1 * w2 * (1 - wr))]
+            out.append(inf + ([(root, wr)] if root else []))
         return out
     return f
 def by_y(names, ys):
@@ -127,9 +133,9 @@ ARM_BW = float(os.environ.get('ARM_BW', 70))   # wide blend at the elbow so a be
 attach('hair_back', 'hair_0', 30, by_y([f'hair_{i}' for i in range(4)], hair_ys))
 attach('neck_fill', 'chest', 24)
 attach('arm_b', 'upper_b', 18, limb('upper_b', 'fore_b', 'hand_b', ARM_BW, 22))
-attach('leg_b', 'thigh_b', 30, limb('thigh_b', 'shin_b', 'foot_b', 55, 30))
+attach('leg_b', 'thigh_b', 30, limb('thigh_b', 'shin_b', 'foot_b', 55, 30, 'hip'))
 attach('torso', 'chest', 24, by_y(['head', 'chest', 'hip'], [470, 560, 960]))
-attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30))   # near leg in front of the body (high kicks), still under the skirt
+attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30, 'hip'))   # near leg in front of the body (high kicks), still under the skirt
 def skirt_w(px):
     base = by_y(['skirt', 'skirt_hem'], [1030, 1290])(px); out = []
     for (x, y), inf in zip(px, base):
@@ -335,6 +341,96 @@ av.pos('vfx', Kf([(0, 850), (0.5, 850), (0.6, 620), (0.9, 620), (1.0, 900)]), Kf
 av.rot('vfx', Kf([(0, 15), (0.5, 15), (0.6, 70), (0.9, 70), (1.0, -25)]))
 a['bones'].update(av.b)
 anims['ultimate_crimson_kick'] = a
+
+# ---- ultimate_crimson_kick (緋紅迴旋踢) v2: anticipation, snap with overshoot, moving holds,
+# overlapping arms/chest/head, a spin in the air (hip scaleX through -1) and a landing that settles
+EASE = {'io': lambda u: float(sstep(u)), 'out': lambda u: 1 - (1 - u) ** 3, 'in': lambda u: u ** 2.2, 'lin': lambda u: u}
+def EK(keys):
+    """keys: [(t, value, ease)]; ease shapes the segment arriving at that key"""
+    def f(t):
+        if t <= keys[0][0]: return keys[0][1]
+        for (t0, v0, _), (t1, v1, e) in zip(keys, keys[1:]):
+            if t <= t1: return v0 + (v1 - v0) * EASE[e](max(0.0, min(1.0, (t - t0) / max(1e-6, t1 - t0))))
+        return keys[-1][1]
+    return f
+UL = 1.75
+seqU = [  # (t, pose, hip dx, hip dy or None = solve so the standing foot stays on the ground, ease, standing leg)
+    (0.00, G(), 0, None, 'io', 'fb'),
+    (0.15, G(hip=-8, chest=-14, head=8, thigh_f=36, shin_f=-80, foot_f=12, thigh_b=-4, shin_b=-34, foot_b=14,
+             upper_f=72, fore_f=96, upper_b=14, fore_b=96), -25, None, 'io', 'fb'),
+    (0.22, G(hip=-4, chest=4, head=0, thigh_f=96, shin_f=-128, foot_f=10, thigh_b=-8, shin_b=-12, foot_b=8,
+             upper_f=55, fore_f=102, upper_b=28, fore_b=92), 0, None, 'in', 'b'),
+    (0.27, G(hip=10, chest=27, head=-17, thigh_f=106, shin_f=8, foot_f=-32, thigh_b=-8, shin_b=-2, foot_b=4,
+             upper_f=44, fore_f=116, upper_b=-6, fore_b=112), 25, None, 'out', 'b'),
+    (0.42, G(hip=8, chest=22, head=-13, thigh_f=102, shin_f=2, foot_f=-24, thigh_b=-6, shin_b=-4, foot_b=4,
+             upper_f=50, fore_f=110, upper_b=6, fore_b=104), 40, None, 'io', 'b'),
+    (0.52, G(hip=-3, chest=6, head=-2, thigh_f=76, shin_f=-98, foot_f=4, thigh_b=-12, shin_b=-18, foot_b=8,
+             upper_f=62, fore_f=96, upper_b=26, fore_b=90), 60, None, 'io', 'b'),
+    (0.60, G(hip=12, chest=34, head=-22, thigh_f=168, shin_f=8, foot_f=-34, thigh_b=-12, shin_b=-2, foot_b=6,
+             upper_f=34, fore_f=104, upper_b=-48, fore_b=24), 80, None, 'out', 'b'),
+    (0.76, G(hip=10, chest=30, head=-18, thigh_f=157, shin_f=4, foot_f=-28, thigh_b=-10, shin_b=-3, foot_b=6,
+             upper_f=40, fore_f=100, upper_b=-36, fore_b=26), 90, None, 'io', 'b'),
+    (0.88, G(hip=-6, chest=-18, head=9, thigh_f=58, shin_f=-84, foot_f=8, thigh_b=6, shin_b=-62, foot_b=22,
+             upper_f=74, fore_f=90, upper_b=42, fore_b=82), 110, None, 'io', 'fb'),
+    (1.00, G(hip=-4, chest=-6, head=4, thigh_f=62, shin_f=-112, foot_f=10, thigh_b=82, shin_b=-122, foot_b=20,
+             upper_f=20, fore_f=125, upper_b=5, fore_b=120), 170, 380, 'out', ''),
+    (1.12, G(hip=-6, chest=-11, head=3, thigh_f=64, shin_f=6, foot_f=-20, thigh_b=90, shin_b=-126, foot_b=20,
+             upper_f=48, fore_f=116, upper_b=14, fore_b=106), 230, 430, 'out', ''),
+    (1.26, G(hip=-6, chest=-8, head=2, thigh_f=56, shin_f=0, foot_f=-14, thigh_b=84, shin_b=-120, foot_b=18,
+             upper_f=52, fore_f=112, upper_b=18, fore_b=104), 285, 300, 'io', ''),
+    (1.38, G(hip=4, chest=-16, head=7, thigh_f=46, shin_f=-80, foot_f=12, thigh_b=14, shin_b=-72, foot_b=14,
+             upper_f=68, fore_f=90, upper_b=42, fore_b=84), 310, None, 'in', 'fb'),
+    (1.54, G(hip=0, chest=-3, head=3, thigh_f=18, shin_f=-22, thigh_b=-18, shin_b=-12,
+             upper_f=56, fore_f=84, upper_b=34, fore_b=80), 315, None, 'out', 'fb'),
+    (UL, G(), 315, None, 'io', 'fb'),
+]
+LAG = {'chest': 0.025, 'head': 0.05, 'upper_f': 0.035, 'upper_b': 0.045, 'fore_f': 0.06, 'fore_b': 0.07,
+       'hand_f': 0.08, 'hand_b': 0.09, 'foot_f': 0.02, 'foot_b': 0.02}
+LIMBS = ['hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b',
+         'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b']
+a = Anim(UL, 60)
+RK = {n: EK([(t, p.get(n, 0), e) for t, p, _, _, e, _ in seqU]) for n in LIMBS}
+for n in LIMBS:
+    a.rot(n, lambda t, n=n: RK[n](max(0.0, t - LAG.get(n, 0))))
+hx = EK([(t, x, e) for t, _, x, _, e, _ in seqU])
+def ground_y(t):
+    rr = {n: RK[n](t) for n in ('hip', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b')}
+    return -min(fk_sole(rr['hip'], rr[f'thigh_{s}'], rr[f'shin_{s}'], rr[f'foot_{s}'], s) for s in 'fb')
+def stand_y(t, legs):
+    rr = {n: RK[n](t) for n in ('hip', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b')}
+    return -min(fk_sole(rr['hip'], rr[f'thigh_{s}'], rr[f'shin_{s}'], rr[f'foot_{s}'], s) for s in legs)
+# hip height: planted keys solved from the standing leg, airborne keys as given; the air part follows a parabola
+def hy(t):
+    if 0.90 <= t <= 1.34:
+        t0, t1 = 0.90, 1.34; u = (t - t0) / (t1 - t0)
+        y0 = stand_y(t0, 'fb'); y1 = stand_y(t1, 'fb')
+        return y0 + (y1 - y0) * u + 4 * 620 * u * (1 - u)
+    legs = 'b' if 0.2 <= t <= 0.84 else 'fb'
+    return stand_y(t, legs)
+a.pos('hip', hx, hy)
+a.pos('root', C(0), C(0))
+# turn in the air: the body narrows for a moment while the arms wrap in, then opens into the kick
+def spin_x(t):
+    if not (0.94 <= t <= 1.10): return 1.0
+    u = (t - 0.94) / 0.16; return 1 - 0.16 * math.sin(math.pi * float(sstep(u)))   # a quick turn-in squash, no mirror
+a.scl('hip', spin_x, C(1))
+a.rot('skirt', EK([(0, 0, 'io'), (0.27, 18, 'out'), (0.42, 14, 'io'), (0.60, 24, 'out'), (0.76, 20, 'io'), (0.88, -4, 'io'),
+                   (1.12, 8, 'out'), (1.38, -8, 'in'), (1.54, 3, 'out'), (UL, 0, 'io')]))
+a.rot('hair_1', EK([(0, 0, 'io'), (0.15, -10, 'io'), (0.27, 18, 'out'), (0.6, 22, 'out'), (0.88, -15, 'io'), (1.0, 30, 'out'),
+                    (1.38, -20, 'in'), (1.6, 4, 'out'), (UL, 0, 'io')]))
+j = a.json()
+av = Anim(UL, 40)
+av.pos('vfx', EK([(0, 850, 'lin'), (0.5, 850, 'lin'), (0.6, 620, 'out'), (1.0, 620, 'lin'), (1.1, 900, 'out')]),
+       EK([(0, 1300, 'lin'), (0.5, 1300, 'lin'), (0.6, 2000, 'out'), (1.0, 2000, 'lin'), (1.1, 1450, 'out')]))
+av.rot('vfx', EK([(0, 15, 'lin'), (0.5, 15, 'lin'), (0.6, 70, 'out'), (1.0, 70, 'lin'), (1.1, -25, 'out')]))
+av.scl('vfx', EK([(0, 0.7, 'lin'), (0.26, 1.0, 'out'), (0.5, 1.05, 'lin'), (0.6, 1.0, 'out'), (1.1, 1.1, 'out'), (1.5, 1.2, 'lin')]),
+       EK([(0, 0.7, 'lin'), (0.26, 1.0, 'out'), (0.5, 1.05, 'lin'), (0.6, 1.0, 'out'), (1.1, 1.1, 'out'), (1.5, 1.2, 'lin')]))
+j['bones'].update(av.b)
+j['slots'] = {'vfx': {'attachment': [{'time': 0, 'name': None}, {'time': 0.24, 'name': 'vfx_slash'}, {'time': 1.5, 'name': None}],
+                      'rgba': [{'time': 0.24, 'color': 'ffffff00'}, {'time': 0.28, 'color': 'ffffffff'}, {'time': 0.46, 'color': 'ffffff20'},
+                               {'time': 0.6, 'color': 'ffffffff'}, {'time': 0.8, 'color': 'ffffff20'}, {'time': 1.11, 'color': 'ffffffff'},
+                               {'time': 1.5, 'color': 'ffffff00'}]}}
+anims['ultimate_crimson_kick'] = j
 anims['idle'] = anims['battle_idle']
 
 # every animation keys every limb bone so switching moves never leaves a stale pose
