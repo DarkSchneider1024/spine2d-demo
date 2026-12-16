@@ -47,6 +47,16 @@
       <button data-a="rock">左右搖擺</button>
       <button data-a="touch">觸碰</button>
       <button data-a="blink">眨眼</button>
+      <button data-a="talk">說話</button>
+    </div>
+    <div class="bar" id="mouthbar" style="margin-top:6px">
+      <span class="tag">嘴型</span>
+      <button data-m="lipsync">對嘴</button>
+      <button data-m="say_A">あ</button>
+      <button data-m="say_I">い</button>
+      <button data-m="say_U">う</button>
+      <button data-m="say_E">え</button>
+      <button data-m="say_O">お</button>
     </div>
     <div class="bar" id="eyebar" style="margin-top:6px">
       <span class="tag">眼睛</span>
@@ -149,6 +159,15 @@
     st.addEmptyAnimation(1, 0.2, 0);
   }
   document.querySelectorAll('.bar button[data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
+  // 嘴型：疊在第 3 軌，眼睛和身體動作照常
+  function playMouth(a) {
+    if (stage.classList.contains('fighting')) play('idle');
+    if (!player.animationState) return;
+    const st = player.animationState;
+    st.setAnimation(2, a, false).mixDuration = 0;
+    st.addEmptyAnimation(2, 0, 0);
+  }
+  document.querySelectorAll('.bar button[data-m]').forEach(b => b.onclick = () => playMouth(b.dataset.m));
 
   // 打鬥：紅的側面格鬥骨架（側面_NB3 部件，全部用骨骼旋轉＋網格變形，招式之間混合 0.12 秒）
   const FIGHT_LOOPS = ['battle_idle', 'ready_stance', 'run', 'dash'];

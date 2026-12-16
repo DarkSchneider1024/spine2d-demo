@@ -147,6 +147,21 @@ def fold_w(g):
 
 attach('hair_back', 'hair_back', 'hair_back_0', 26, chain([f'hair_back_{i}' for i in range(4)], HB))
 attach('leg_R', 'leg_R', 'root', 28); attach('leg_L', 'leg_L', 'root', 28)
+def torsow(px):
+    out = []
+    for x, y in px:
+        wp = float(sstep((y - 922) / 140))
+        wc = (1 - wp) * float(np.clip((y - 560) / 60, 0, 1) * np.clip((1072 - y) / 320, 0, 1))
+        out.append([('waist', wp), ('chest', wc), ('spine_upper', 1 - wp - wc)])
+    return out
+# waist under the skirt (NB3 torso extended 80px): drawn behind the skirt so a bend never opens a gap
+def underw(px):
+    out = []
+    for (x, y), inf in zip(px, torsow(px)):
+        ws = float(sstep((y - 1085) / 70))
+        out.append([(b, w * (1 - ws)) for b, w in inf] + [('skirt', ws)])
+    return out
+attach('torso_under', 'torso_under', 'waist', 20, underw)
 attach('skirt', 'skirt', 'skirt', 22, lambda px: [[('skirt', 1 - w), ('skirt_hem', w)] for w in
                                                     sstep((px[:, 1] - 1090) / 300) ** 1.3])
 for s in 'RL':
@@ -174,15 +189,17 @@ def make_neck_back():
 make_neck_back()
 attach('neck_back', 'neck_back', 'chest', 18)
 # (the flat neck layer is replaced by the shaded backing above)
-def torsow(px):
-    out = []
-    for x, y in px:
-        wp = float(sstep((y - 922) / 140))
-        wc = (1 - wp) * float(np.clip((y - 560) / 60, 0, 1) * np.clip((1072 - y) / 320, 0, 1))
-        out.append([('waist', wp), ('chest', wc), ('spine_upper', 1 - wp - wc)])
-    return out
 attach('torso', 'torso', 'spine_upper', 20, torsow)
 attach('face', 'face', 'head', 14, fold_w('face'))
+# mouth shapes (NB3 whole-face set from the other computer, cut to a feathered patch over the mouth)
+MOUTHS = ['closed', 'A', 'I', 'U', 'E', 'O']
+for mn in MOUTHS:
+    attach(f'mouth_{mn}', f'mouth_{mn}', 'head', 12, fold_w('face'))
+_ms = [sl for sl in slots if sl['name'].startswith('mouth_')]
+slots[:] = [sl for sl in slots if not sl['name'].startswith('mouth_')]
+slots.insert([i for i, sl in enumerate(slots) if sl['name'] == 'face'][0] + 1, {'name': 'mouth', 'bone': 'head', 'attachment': 'mouth_closed'})
+skin['mouth'] = {}
+for mn in MOUTHS: skin['mouth'].update(skin.pop(f'mouth_{mn}'))
 EYE_PARTS = []; CLIP = {}
 def clip_poly(s):
     """outline of the eye white, 1 px wider, as the clipping polygon for the iris and highlight"""
@@ -467,6 +484,34 @@ action('wave', 4.4, yaw=Kf([(0, 0), (0.75, 0.22), (3.3, 0.18), (4.2, 0)]), pitch
             'wrist_L': lambda u: 10 * sinw(u, 0.56, 0.92) * envf(0.84, 2.9, 0.3)(u),
             'head': lambda u: 4.5 * Kf([(0, 0), (0.75, -0.4), (1.8, -0.27), (2.6, -0.45), (3.4, -0.18), (4.2, 0)])(u) * -1},
        eyes=[(0.7, 0), (0.85, 0.5), (3.2, 0.5), (3.35, 0)])
+
+# ---------------- mouth shapes: 說話 / 對嘴 ----------------
+# syllables: (mouth, length s); 'closed' = lips together. "Konnichiwa, Kurenai desu. Yoroshiku ne!"
+SYL = [('O', .14), ('closed', .07), ('I', .12), ('I', .12), ('A', .2), ('closed', .28),
+       ('U', .12), ('E', .12), ('A', .12), ('I', .14), ('E', .12), ('U', .16), ('closed', .3),
+       ('O', .13), ('O', .12), ('I', .12), ('U', .12), ('E', .22), ('closed', .25)]
+def lip_keys(t0=0.15):
+    t, out = t0, [{'time': 0, 'name': 'mouth_closed'}]
+    for m, d in SYL:
+        out.append({'time': r(t, 4), 'name': f'mouth_{m}'}); t += d
+    out.append({'time': r(t, 4), 'name': 'mouth_closed'})
+    return out, t
+LIP, LIP_END = lip_keys()
+TALK_D = round(LIP_END + 0.45, 2)
+def with_mouth(anim, keys):
+    anim.setdefault('slots', {})['mouth'] = {'attachment': keys}
+    return anim
+tk = envf(0, TALK_D, 0.35)
+beat = Kf([(0, 0), (0.25, 0), (0.45, 1), (0.85, 0.2), (1.2, 0.3), (1.6, 1), (2.1, 0.2), (2.5, 0.4), (2.9, 1), (3.3, 0.3), (TALK_D, 0)])
+action('talk', TALK_D, yaw=lambda u: 0.12 * tk(u) * sinw(u, 2.6, 0.3), pitch=lambda u: 0.12 * tk(u) - 0.12 * beat(u),
+       rot={'head': lambda u: 2.5 * tk(u) * sinw(u, 2.6), 'spine_upper': lambda u: -0.8 * tk(u) * sinw(u, 2.6, 0.2),
+            'brow_R': lambda u: 3 * beat(u), 'brow_L': lambda u: -3 * beat(u)},
+       tr={'brow_R': (Z, lambda u: 3 * beat(u)), 'brow_L': (Z, lambda u: 3 * beat(u))},
+       eyes=blinks(1.55))
+with_mouth(anims['talk'], LIP)
+anims['lipsync'] = with_mouth({}, LIP)
+for mn in MOUTHS[1:]:
+    anims[f'say_{mn}'] = with_mouth({}, [{'time': 0, 'name': f'mouth_{mn}'}, {'time': 1.0, 'name': 'mouth_closed'}])
 
 # ---------------- physics (Spine 4.2 physics constraints) ----------------
 physics = []
