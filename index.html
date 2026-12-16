@@ -48,6 +48,12 @@
       <button data-a="touch">觸碰</button>
       <button data-a="blink">眨眼</button>
     </div>
+    <div class="bar" id="eyebar" style="margin-top:6px">
+      <span class="tag">眼睛</span>
+      <button data-e="big_eyes">眼睛變大</button>
+      <button data-e="jelly_eyes">果凍眼</button>
+      <button data-e="eyes_closed">閉眼</button>
+    </div>
     <div class="bar" id="fightbar" style="margin-top:6px">
       <span class="tag">打鬥</span>
       <button data-f="battle_idle">戰鬥待機</button>
@@ -133,6 +139,15 @@
     }
   }
   document.querySelectorAll('.bar button[data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
+  // 眼睛表情：疊在第 2 軌，身體動作照常
+  function playEyes(a) {
+    if (stage.classList.contains('fighting')) play('idle');
+    if (!player.animationState) return;
+    const st = player.animationState;
+    const e = st.setAnimation(1, a, false); e.mixDuration = 0.15;
+    st.addEmptyAnimation(1, 0.2, 0);
+  }
+  document.querySelectorAll('.bar button[data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
 
   // 打鬥：紅的側面格鬥骨架（招式是整張姿勢圖換圖，所以不做混合）
   const FIGHT_LOOPS = ['battle_idle', 'run', 'dash'];

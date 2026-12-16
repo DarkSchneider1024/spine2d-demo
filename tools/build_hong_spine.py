@@ -8,13 +8,19 @@ Front-view rig made from the NB3 parts and the 2K PSD layers (1662x2496 canvas, 
   Turning moves the centre column more than the edges (fold along the vertical centre line) and the middle row
   more than the top/bottom rows (fold along the horizontal line through the eyes). Each layer has a depth, so
   front layers (bangs, brows, pupils) move more than the face and the back hair moves the other way.
-- Animations: idle, touch, head_turn, blink.
+- Eyes: the same six-layer split as the Inochi2D 紅 (眼白 sclera, 虹膜 iris, 眼高光 hi, 下睫毛 lower_lash,
+  上眼影紅尾 wing, 上睫毛 upper_lash), drawn in the same order. The iris and the highlight are clipped by the
+  eye white (a clipping attachment that follows the eye white), like the Inochi2D mask.
+  Blink, 眼睛變大 (上吊眼) and 果凍眼 reuse the Inochi2D deforms (ino_eye_fields.json, from ino_eye_fields.py).
+- Animations: idle, touch, head_turn, blink, big_eyes, jelly_eyes, eyes_closed and the shared actions.
 Usage: build_hong_spine.py <layers dir> <out dir>
 """
 import json, math, sys
 from pathlib import Path
 import numpy as np
+import cv2
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 
 LAY = Path(sys.argv[1]); OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 CX, FOOT = 831.0, 2436.0
@@ -177,11 +183,23 @@ def torsow(px):
     return out
 attach('torso', 'torso', 'spine_upper', 20, torsow)
 attach('face', 'face', 'head', 14, fold_w('face'))
-EYE_PARTS = []
-for n in ['sclera', 'iris', 'hi', 'lower_lash', 'wing', 'upper_lash', 'crease']:
-    for s in 'RL':
-        if (LAY / f'{n}_{s}.png').exists():
-            attach(f'{n}_{s}', f'{n}_{s}', f'pupil_{s}' if n in ('iris', 'hi') else f'eye_{s}', 6); EYE_PARTS.append(f'{n}_{s}')
+EYE_PARTS = []; CLIP = {}
+def clip_poly(s):
+    """outline of the eye white, 1 px wider, as the clipping polygon for the iris and highlight"""
+    a = (np.array(Image.open(LAY / f'sclera_{s}.png').getchannel('A')) > 24).astype(np.uint8)
+    a = cv2.dilate(a, np.ones((3, 3), np.uint8))
+    cs, _ = cv2.findContours(a, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); c = max(cs, key=cv2.contourArea)
+    return cv2.approxPolyDP(c, 0.6, True).reshape(-1, 2).astype(float)
+for s in 'RL':                 # per eye, same order as the Inochi2D model: white, iris, highlight, lower lash, wing, upper lash
+    for n in ['sclera', 'iris', 'hi', 'lower_lash', 'wing', 'upper_lash', 'crease']:
+        if not (LAY / f'{n}_{s}.png').exists(): continue
+        if n == 'iris':
+            poly = clip_poly(s); CLIP[s] = poly; vs = []
+            for x, y in poly: vs += [r(v) for v in to_local(f'eye_{s}', *W(x, y))]
+            slots.append({'name': f'eyeclip_{s}', 'bone': f'eye_{s}', 'attachment': f'eyeclip_{s}'})
+            skin[f'eyeclip_{s}'] = {f'eyeclip_{s}': {'type': 'clipping', 'end': f'hi_{s}', 'vertexCount': len(poly), 'vertices': vs,
+                                                     'color': 'ce3a3aff'}}
+        attach(f'{n}_{s}', f'{n}_{s}', f'pupil_{s}' if n in ('iris', 'hi') else f'eye_{s}', 6); EYE_PARTS.append(f'{n}_{s}')
 for s in 'RL': attach(f'brow_{s}', f'brow_{s}', f'brow_{s}', 6)
 attach('bangs', 'bangs', 'head', 14, fold_w('bangs'))
 for s in 'RL': attach(f'side_{s}', f'side_{s}', f'side_{s}_0', 16, chain([f'side_{s}_{i}' for i in range(3)], SY))
@@ -208,7 +226,7 @@ for g, d in DEPTH.items():
             else: reg(f'fold_{g}_{cn}{rn}', x, y, d)
 for s in 'RL':
     reg(f'eye_{s}', *EYE_C[s], 1.12)
-    TURN[f'pupil_{s}'] = {'yp': [r(1.1), 0], 'yn': [r(-1.1), 0], 'p': [0, r(0.8)]}      # pupils lead a little (relative to the eye)
+    TURN[f'pupil_{s}'] = {'yp': [r(4.5), 0], 'yn': [r(-4.5), 0], 'p': [0, r(3.0)]}      # eyes lead the head (iris is clipped by the eye white)
     bx, by = BW[f'brow_{s}']; reg(f'brow_{s}', bx + CX, FOOT - by, 1.2)
 TURN['hair_back_0'] = {'yp': [r(-6.6), 0], 'yn': [r(6.6), 0], 'p': [0, r(-2.75)]}
 for s in 'RL': TURN[f'side_{s}_0'] = {'yp': [r(4.5), 0], 'yn': [r(-4.5), 0], 'p': [0, r(2.7)]}
@@ -233,22 +251,60 @@ def keys_rot(times, f): return [{'time': r(t, 4), 'value': r(f(t))} for t in tim
 def merge(a, b):
     for k, v in b.items(): a.setdefault(k, {}).update(v)
     return a
-def blink_deform(t0, closed=0.08, hold=0.06, opn=0.1):
+# ---------------- eyes: Inochi2D deforms moved onto the Spine eye meshes ----------------
+FIELDS = json.load(open(Path(__file__).resolve().parent / 'ino_eye_fields.json'))
+FS, FOFF = FIELDS['S'], np.array(FIELDS['off'])
+_interp = {}
+def field(part, key, px):
+    """offset (canvas px, y down) that the Inochi2D model gives `part` at param `key` = 1, sampled at px"""
+    e = FIELDS['parts'].get(part)
+    if not e or key not in e: return np.zeros((len(px), 2))
+    if (part, key) not in _interp:
+        V = FOFF + np.array(e['verts']).reshape(-1, 2) * FS; D = np.array(e[key]).reshape(-1, 2) * FS
+        _interp[(part, key)] = (LinearNDInterpolator(V, D), NearestNDInterpolator(V, D))
+    lin, near = _interp[(part, key)]
+    d = lin(px); bad = np.isnan(d[:, 0]); d[bad] = near(px[bad]); return d
+EYE_MESHES = [f'{n}_{s}' for s in 'RL' for n in ('sclera', 'iris', 'hi', 'lower_lash', 'wing', 'upper_lash', 'brow')]
+FADE = FIELDS['opacity'].get('blink', {})          # layers that fade out as the eye shuts
+_base = {}
+def eye_vectors(closed=0.0, big=0.0, jelly=0.0):
+    """{attachment: flat Spine-space deform} for a mix of 閉眼 / 眼睛變大 / 果凍眼"""
     out = {}
-    for s in 'RL':
-        yc = float(np.percentile(np.nonzero(np.array(Image.open(LAY / f'lower_lash_{s}.png').getchannel('A')))[0], 35))
-        for n, f in (('sclera', 1.0), ('iris', 1.0), ('hi', 1.0), ('upper_lash', 0.72), ('wing', 0.72), ('crease', None), ('lower_lash', None)):
-            key = f'{n}_{s}'
-            if key not in MESH: continue
-            py = MESH[key]['px'][:, 1]
-            if n == 'crease': d = np.stack([np.zeros_like(py), -np.full_like(py, 9)], 1)
-            elif n == 'lower_lash': d = np.stack([np.zeros_like(py), np.full_like(py, 1.5)], 1)
-            else: d = np.stack([np.zeros_like(py), -(yc - py) * f], 1)       # screen down -> Spine minus
-            closed_v = [r(v) for v in d.ravel()]
-            out[key] = {key: {'deform': [{'time': r(t0, 4)}, {'time': r(t0 + closed, 4), 'vertices': closed_v},
-                                         {'time': r(t0 + closed + hold, 4), 'vertices': closed_v},
-                                         {'time': r(t0 + closed + hold + opn, 4)}]}}
+    for name in EYE_MESHES + [f'eyeclip_{s}' for s in 'RL']:
+        if name.startswith('eyeclip'): part, px = f'sclera_{name[-1]}', CLIP[name[-1]]
+        elif name in MESH: part, px = name, MESH[name]['px']
+        else: continue
+        if (name) not in _base: _base[name] = {k: field(part, k, px) for k in ('blink', 'big', 'jelly')}
+        B = _base[name]; d = B['blink'] * closed + B['big'] * big + B['jelly'] * jelly
+        out[name] = np.stack([d[:, 0], -d[:, 1]], 1)          # y down -> Spine y up
     return out
+def eye_tracks(keys):
+    """keys: [(t, closed, big, jelly)] -> (attachment deform timelines, slot colour timelines)"""
+    keys = [tuple(k) + (0.0,) * (4 - len(k)) for k in keys]
+    att, slt = {}, {}
+    used = set()
+    for t, c, bg, jl in keys:
+        for name, d in eye_vectors(c, bg, jl).items():
+            if np.abs(d).max() > 1e-3: used.add(name)
+    for t, c, bg, jl in keys:
+        vecs = eye_vectors(c, bg, jl)
+        for name in used:
+            k = {'time': r(t, 4)}; d = vecs[name]
+            if np.abs(d).max() > 1e-3: k['vertices'] = [r(v) for v in d.ravel()]
+            att.setdefault(name, {name: {'deform': []}})[name]['deform'].append(k)
+        for sl in FADE:
+            if sl in MESH:
+                a = int(round(255 * (1 - c)))
+                slt.setdefault(sl, {'rgba': []})['rgba'].append({'time': r(t, 4), 'color': f'ffffff{a:02x}'})
+    if not any(k[1] > 1e-3 for k in keys): slt = {}
+    return att, slt
+def with_eyes(anim, keys):
+    att, slt = eye_tracks(keys)
+    if att: anim['attachments'] = {'default': att}
+    if slt: anim['slots'] = slt
+    return anim
+def blink_keys(t0, closed=0.08, hold=0.06, opn=0.1):
+    return [(t0, 0), (t0 + closed, 1), (t0 + closed + hold, 1), (t0 + closed + hold + opn, 0)]
 
 anims = {}
 # idle: 6 s loop
@@ -266,14 +322,14 @@ merge(idle_b, {
     'wrist_R': {'rotate': keys_rot(T6, lambda t: -4 * math.sin(TAU * t / 6 - 1.8))},
     'wrist_L': {'rotate': keys_rot(T6, lambda t: 4 * math.sin(TAU * t / 6 - 1.4))},
 })
-anims['idle'] = {'bones': idle_b, 'attachments': {'default': blink_deform(2.2)}}
+anims['idle'] = with_eyes({'bones': idle_b}, blink_keys(2.2))
 # head_turn: the paper-fold loop, 5 s
 T5 = sample(40, 5.0)
 yawf = lambda t: 0.85 * math.sin(TAU * t / 5); pitchf = lambda t: 0.45 * math.sin(TAU * t / 2.5)
 turn_b = anim_turn(T5, yawf, pitchf)
 merge(turn_b, {'spine_upper': {'rotate': keys_rot(T5, lambda t: -1.8 * math.sin(TAU * t / 5 - 0.35))},
                'head': {'rotate': keys_rot(T5, lambda t: 3.5 * math.sin(TAU * t / 5))}})
-anims['head_turn'] = {'bones': turn_b, 'attachments': {'default': blink_deform(1.25)}}
+anims['head_turn'] = with_eyes({'bones': turn_b}, blink_keys(1.25))
 # touch: 2.4 s flinch
 def lerp_keys(pts, n=24, dur=2.4):
     ts = sample(n, dur); fs = [p[0] for p in pts]; vs = [p[1] for p in pts]
@@ -290,32 +346,30 @@ merge(touch_b, {
     'elbow_R': {'rotate': rk([(0, -7), (0.3, -30), (1.5, -20), (2.4, -7)])},
     'elbow_L': {'rotate': rk([(0, 7), (0.3, 30), (1.5, 20), (2.4, 7)])},
 })
-anims['touch'] = {'bones': touch_b, 'attachments': {'default': blink_deform(0.02, 0.06, 0.1, 0.12)}}
-anims['blink'] = {'attachments': {'default': blink_deform(0.0)}}
+anims['touch'] = with_eyes({'bones': touch_b}, blink_keys(0.02, 0.06, 0.1, 0.12))
+anims['blink'] = with_eyes({}, blink_keys(0.0))
+# 眼睛變大 (Inochi2D 表情/上吊眼): eyes open wider, iris + highlight grow 24 %, lids and brows lift at the outer corners
+BIG = Kf_ = None
+def _kf(keys):
+    def f(u):
+        if u <= keys[0][0]: return keys[0][1]
+        for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+            if u <= t1: return v0 + (v1 - v0) * float(sstep((u - t0) / max(1e-6, t1 - t0)))
+        return keys[-1][1]
+    return f
+_big = _kf([(0, 0), (0.4, 1), (2.5, 1), (3.0, 0)])
+anims['big_eyes'] = with_eyes({}, [(t, 0, _big(t)) for t in sample(30, 3.0)])
+# 果凍眼 (Inochi2D 表情/果凍眼): the iris and highlight wobble like jelly, then settle
+def _jelly(t): return math.sin(TAU * 2.2 * t) * (1 - float(sstep((t - 2.2) / 0.8))) * min(1.0, t / 0.2)
+anims['jelly_eyes'] = with_eyes({}, [(t, 0, 0, _jelly(t)) for t in sample(90, 3.0)])
+# 閉眼 (Inochi2D 表情/閉眼)
+_cl = _kf([(0, 0), (0.25, 1), (2.6, 1), (3.0, 0)])
+anims['eyes_closed'] = with_eyes({}, [(t, _cl(t)) for t in sample(30, 3.0)])
 
 # ---------------- more actions (ported from the shared motion library used by the other characters) ----------------
-def eye_closed_vectors(amount):
-    out = {}
-    for s in 'RL':
-        yc = float(np.percentile(np.nonzero(np.array(Image.open(LAY / f'lower_lash_{s}.png').getchannel('A')))[0], 35))
-        for n, f in (('sclera', 1.0), ('iris', 1.0), ('hi', 1.0), ('upper_lash', 0.72), ('wing', 0.72), ('crease', None), ('lower_lash', None)):
-            key = f'{n}_{s}'
-            if key not in MESH: continue
-            py = MESH[key]['px'][:, 1]
-            if n == 'crease': d = np.stack([np.zeros_like(py), -np.full_like(py, 9)], 1)
-            elif n == 'lower_lash': d = np.stack([np.zeros_like(py), np.full_like(py, 1.5)], 1)
-            else: d = np.stack([np.zeros_like(py), -(yc - py) * f], 1)
-            out[key] = d * amount
-    return out
 def eye_keys(keys):
-    """keys: [(t, amount 0 open .. 1 shut)] -> deform timelines for every eye mesh"""
-    out = {}
-    for t, a in keys:
-        for key, d in eye_closed_vectors(a).items():
-            k = {'time': r(t, 4)}
-            if a > 1e-3: k['vertices'] = [r(v) for v in d.ravel()]
-            out.setdefault(key, {key: {'deform': []}})[key]['deform'].append(k)
-    return out
+    """keys: [(t, closed 0 open .. 1 shut)] -> attachments + slot timelines (used by action())"""
+    return eye_tracks(keys)
 def blinks(*ts): return sorted([(t - 0.08, 0), (t, 1), (t + 0.05, 1), (t + 0.15, 0)] for t in ts) and \
     [k for t in ts for k in [(max(0, t - 0.08), 0), (t, 1), (t + 0.05, 1), (t + 0.15, 0)]]
 def Kf(keys):
@@ -342,7 +396,7 @@ def action(name, dur, yaw=lambda u: 0, pitch=lambda u: 0, rot=None, tr=None, sc=
     for bn, f in (sc or {}).items():
         b.setdefault(bn, {})['scale'] = [{'time': r(t, 4), 'x': r(f(t), 4), 'y': r(f(t), 4)} for t in ts]
     anims[name] = {'bones': b}
-    if eyes: anims[name]['attachments'] = {'default': eye_keys(eyes)}
+    if eyes: with_eyes(anims[name], eyes)
 
 sinw = lambda u, p, ph=0: math.sin(TAU * (u - ph) / p)
 Z = lambda u: 0.0
