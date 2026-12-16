@@ -26,6 +26,18 @@
       <button data-a="look" class="on">看滑鼠</button>
       <button data-a="idle">待機</button>
       <button data-a="head_turn">轉頭</button>
+    </div>
+    <div class="bar" style="margin-top:6px">
+      <button data-a="wave">揮手</button>
+      <button data-a="nod">點頭</button>
+      <button data-a="shake">搖頭</button>
+      <button data-a="think">歪頭想想</button>
+      <button data-a="happy">開心</button>
+      <button data-a="happy_hop">開心跳</button>
+      <button data-a="angry">生氣</button>
+      <button data-a="surprise">嚇一跳</button>
+      <button data-a="look_around">東張西望</button>
+      <button data-a="rock">左右搖擺</button>
       <button data-a="touch">觸碰</button>
       <button data-a="blink">眨眼</button>
     </div>
@@ -81,21 +93,25 @@
       scheduleBlink(p);
     }, 2200 + Math.random() * 3500);
   }
+  const LOOPS = ['idle', 'head_turn'];
+  function mark(a) { document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); }
   function play(a) {
-    document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', b.dataset.a === a));
-    mode = a;
+    mark(a); mode = a; touching = false;
     if (!player.animationState) return;
-    player.animationState.setEmptyAnimation(1, 0);
-    if (a === 'look') player.animationState.setAnimation(0, 'idle', true);
-    else player.animationState.setAnimation(0, a, a !== 'blink' && a !== 'touch');
-    if (a === 'touch' || a === 'blink') player.animationState.addAnimation(0, 'idle', true, 0);
+    const st = player.animationState;
+    st.setEmptyAnimation(1, 0);
+    if (a === 'look') { st.setAnimation(0, 'idle', true); return; }
+    const e = st.setAnimation(0, a, LOOPS.includes(a)); e.mixDuration = 0.25;
+    if (!LOOPS.includes(a)) {
+      st.addAnimation(0, 'idle', true, 0).listener = { start: () => { if (mode === a) { mode = 'idle'; mark('idle'); } } };
+    }
   }
   document.querySelectorAll('.bar button').forEach(b => b.onclick = () => play(b.dataset.a));
   el.addEventListener('click', () => {
     if (!player.animationState) return;
     touching = true;
     player.animationState.setAnimation(0, 'touch', false).mixDuration = 0.15;
-    const back = (mode === 'look' || mode === 'touch' || mode === 'blink') ? 'idle' : mode;
+    const back = LOOPS.includes(mode) ? mode : 'idle';
     player.animationState.addAnimation(0, back, true, 0).listener = { start: () => { touching = false; } };
   });
 })();

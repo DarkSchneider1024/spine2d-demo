@@ -277,6 +277,127 @@ merge(touch_b, {
 anims['touch'] = {'bones': touch_b, 'attachments': {'default': blink_deform(0.02, 0.06, 0.1, 0.12)}}
 anims['blink'] = {'attachments': {'default': blink_deform(0.0)}}
 
+# ---------------- more actions (ported from the shared motion library used by the other characters) ----------------
+def eye_closed_vectors(amount):
+    out = {}
+    for s in 'RL':
+        yc = float(np.percentile(np.nonzero(np.array(Image.open(LAY / f'lower_lash_{s}.png').getchannel('A')))[0], 35))
+        for n, f in (('sclera', 1.0), ('iris', 1.0), ('hi', 1.0), ('upper_lash', 0.72), ('wing', 0.72), ('crease', None), ('lower_lash', None)):
+            key = f'{n}_{s}'
+            if key not in MESH: continue
+            py = MESH[key]['px'][:, 1]
+            if n == 'crease': d = np.stack([np.zeros_like(py), -np.full_like(py, 9)], 1)
+            elif n == 'lower_lash': d = np.stack([np.zeros_like(py), np.full_like(py, 1.5)], 1)
+            else: d = np.stack([np.zeros_like(py), -(yc - py) * f], 1)
+            out[key] = d * amount
+    return out
+def eye_keys(keys):
+    """keys: [(t, amount 0 open .. 1 shut)] -> deform timelines for every eye mesh"""
+    out = {}
+    for t, a in keys:
+        for key, d in eye_closed_vectors(a).items():
+            k = {'time': r(t, 4)}
+            if a > 1e-3: k['vertices'] = [r(v) for v in d.ravel()]
+            out.setdefault(key, {key: {'deform': []}})[key]['deform'].append(k)
+    return out
+def blinks(*ts): return sorted([(t - 0.08, 0), (t, 1), (t + 0.05, 1), (t + 0.15, 0)] for t in ts) and \
+    [k for t in ts for k in [(max(0, t - 0.08), 0), (t, 1), (t + 0.05, 1), (t + 0.15, 0)]]
+def Kf(keys):
+    def f(u):
+        if u <= keys[0][0]: return keys[0][1]
+        for (t0, v0), (t1, v1) in zip(keys, keys[1:]):
+            if u <= t1: return v0 + (v1 - v0) * float(sstep((u - t0) / max(1e-6, t1 - t0)))
+        return keys[-1][1]
+    return f
+def envf(a, b, fade=0.25): return Kf([(a, 0), (a + fade, 1), (b - fade, 1), (b, 0)])
+NODK = Kf([(0, 0), (0.22, -1.0), (0.45, 0.15), (0.68, -0.85), (0.92, 0.1), (1.3, 0)])
+HOP1 = Kf([(0, 0), (0.14, -13), (0.3, 6), (0.45, 30), (0.62, 2), (0.7, -12), (0.88, 1), (1.0, 0)])
+
+def action(name, dur, yaw=lambda u: 0, pitch=lambda u: 0, rot=None, tr=None, sc=None, eyes=None, fps=20):
+    ts = sample(max(2, round(dur * fps)), dur)
+    b = anim_turn(ts, yaw, pitch)
+    for bn, f in (rot or {}).items():
+        b.setdefault(bn, {})['rotate'] = keys_rot(ts, f)
+    for bn, (fx, fy) in (tr or {}).items():
+        if bn in TURN:      # add on top of the fold offsets
+            for k, t in zip(b[bn]['translate'], ts): k['x'] = r(k['x'] + fx(t)); k['y'] = r(k['y'] + fy(t))
+        else:
+            b.setdefault(bn, {})['translate'] = [{'time': r(t, 4), 'x': r(fx(t)), 'y': r(fy(t))} for t in ts]
+    for bn, f in (sc or {}).items():
+        b.setdefault(bn, {})['scale'] = [{'time': r(t, 4), 'x': r(f(t), 4), 'y': r(f(t), 4)} for t in ts]
+    anims[name] = {'bones': b}
+    if eyes: anims[name]['attachments'] = {'default': eye_keys(eyes)}
+
+sinw = lambda u, p, ph=0: math.sin(TAU * (u - ph) / p)
+Z = lambda u: 0.0
+# 點頭
+action('nod', 1.8, pitch=NODK, rot={'head': lambda u: 2.0 * NODK(u)}, eyes=[(0.15, 0), (0.3, 0.45), (1.3, 0.45), (1.5, 0)])
+# 搖頭
+action('shake', 1.9, yaw=lambda u: 0.75 * envf(0, 1.9)(u) * sinw(u, 0.55), pitch=lambda u: -0.1 * envf(0, 1.9)(u),
+       tr={'brow_R': (Z, lambda u: -4 * envf(0, 1.9)(u)), 'brow_L': (Z, lambda u: -4 * envf(0, 1.9)(u))},
+       rot={'brow_R': lambda u: -7 * envf(0, 1.9)(u), 'brow_L': lambda u: 7 * envf(0, 1.9)(u)})
+# 歪頭想想
+th = envf(0, 3.2, 0.5)
+action('think', 3.2, yaw=lambda u: 0.3 * th(u), pitch=lambda u: 0.4 * th(u),
+       rot={'head': lambda u: -th(u) * (6 + 1.2 * sinw(u, 1.4)), 'spine_upper': lambda u: -1.5 * th(u),
+            'brow_R': lambda u: 4 * th(u), 'brow_L': lambda u: -4 * th(u)},
+       tr={'brow_R': (Z, lambda u: 5 * th(u)), 'brow_L': (Z, lambda u: 3 * th(u)),
+           'pupil_R': (lambda u: 1.5 * th(u), lambda u: 2 * th(u)), 'pupil_L': (lambda u: 1.5 * th(u), lambda u: 2 * th(u))},
+       eyes=blinks(1.6))
+# 開心（搖頭晃腦、瞇眼、手臂擺）
+hp = envf(0, 2.4, 0.3)
+action('happy', 2.4, yaw=lambda u: 0.15 * hp(u) * sinw(u, 0.8), pitch=lambda u: 0.15 * hp(u),
+       rot={'head': lambda u: 4.5 * hp(u) * sinw(u, 0.8), 'spine_upper': lambda u: 1.5 * hp(u) * sinw(u, 0.8, 0.1),
+            'shoulder_R': lambda u: -6 * hp(u) * sinw(u, 0.8), 'shoulder_L': lambda u: -6 * hp(u) * sinw(u, 0.8),
+            'elbow_R': lambda u: -7 - 6 * hp(u), 'elbow_L': lambda u: 7 + 6 * hp(u)},
+       tr={'brow_R': (Z, lambda u: 3 * hp(u)), 'brow_L': (Z, lambda u: 3 * hp(u))},
+       eyes=[(0, 0), (0.25, 0.55), (2.15, 0.55), (2.4, 0)])
+# 開心跳（跳兩下）
+action('happy_hop', 2.0, yaw=Kf([(0, 0), (0.5, -0.15), (1, 0), (1.5, 0.15), (2, 0)]), pitch=Kf([(0, 0), (0.5, 0.25), (1, 0), (1.5, 0.25), (2, 0)]),
+       tr={'root': (Z, lambda u: 1.6 * HOP1(u % 1.0))},
+       rot={'head': lambda u: 5 * Kf([(0, 0), (0.45, 1), (0.75, 0.7), (1, 0)])(u % 1) * (1 if u < 1 else -1),
+            'shoulder_R': lambda u: 0.45 * HOP1(u % 1), 'shoulder_L': lambda u: -0.45 * HOP1(u % 1),
+            'elbow_R': lambda u: -7 - 0.4 * max(0, HOP1(u % 1)), 'elbow_L': lambda u: 7 + 0.4 * max(0, HOP1(u % 1))},
+       eyes=[(0, 0), (0.1, 0.55), (1.9, 0.55), (2.0, 0)])
+# 生氣
+ag = envf(0, 2.2, 0.2)
+action('angry', 2.2, yaw=lambda u: 0.08 * ag(u) * math.sin(u * 23), pitch=lambda u: -0.15 * ag(u),
+       rot={'head': lambda u: 1.3 * ag(u) * math.sin(u * 31), 'brow_R': lambda u: -10 * ag(u), 'brow_L': lambda u: 10 * ag(u),
+            'elbow_R': lambda u: -7 - 14 * ag(u), 'elbow_L': lambda u: 7 + 14 * ag(u),
+            'shoulder_R': lambda u: 4 * ag(u), 'shoulder_L': lambda u: -4 * ag(u)},
+       tr={'brow_R': (lambda u: 2 * ag(u), lambda u: -6 * ag(u)), 'brow_L': (lambda u: -2 * ag(u), lambda u: -6 * ag(u)),
+           'chest': (Z, lambda u: 2.5 * ag(u) * abs(math.sin(u * 9)))},
+       eyes=[(0, 0), (0.2, 0.3), (2.0, 0.3), (2.2, 0)])
+# 嚇一跳
+sp = Kf([(0, 0), (0.12, 1), (1.5, 0.85), (2.0, 0)])
+action('surprise', 2.0, pitch=lambda u: 0.35 * sp(u),
+       rot={'shoulder_R': lambda u: -9 * sp(u), 'shoulder_L': lambda u: 9 * sp(u), 'spine_upper': lambda u: 0},
+       tr={'brow_R': (Z, lambda u: 9 * sp(u)), 'brow_L': (Z, lambda u: 9 * sp(u)), 'root': (Z, lambda u: 14 * Kf([(0, 0), (0.1, 1), (0.35, 0.25), (2, 0)])(u))},
+       sc={'eye_R': lambda u: 1 + 0.07 * sp(u), 'eye_L': lambda u: 1 + 0.07 * sp(u),
+           'pupil_R': lambda u: 1 - 0.18 * sp(u), 'pupil_L': lambda u: 1 - 0.18 * sp(u)},
+       eyes=blinks(0.06))
+# 東張西望
+LY = Kf([(0, 0), (0.55, -1.0), (1.45, -1.0), (2.15, 1.0), (3.0, 1.0), (3.6, 0.35), (4.35, 0.3), (5.2, 0)])
+LP = Kf([(0, 0), (0.55, 0), (1.45, -0.15), (2.15, 0), (3.0, -0.1), (3.6, 1.0), (4.35, 0.9), (5.2, 0)])
+LR = Kf([(0, 0), (0.55, 0.18), (1.45, 0.18), (2.15, -0.18), (3.0, -0.18), (3.6, -0.27), (4.35, -0.27), (5.2, 0)])
+action('look_around', 5.2, yaw=LY, pitch=LP, rot={'head': lambda u: -11 * LR(u), 'spine_upper': lambda u: -2 * LY(u)},
+       tr={'pupil_R': (lambda u: 2 * LY(u), lambda u: 1.5 * LP(u)), 'pupil_L': (lambda u: 2 * LY(u), lambda u: 1.5 * LP(u))},
+       eyes=blinks(1.7, 4.6))
+# 左右搖擺
+rk_ = envf(0, 2.4, 0.3)
+action('rock', 2.4, yaw=lambda u: 0.2 * rk_(u) * sinw(u, 1.2), rot={'spine_upper': lambda u: 4 * rk_(u) * sinw(u, 1.2),
+       'head': lambda u: 6 * rk_(u) * sinw(u, 1.2, 0.08), 'shoulder_R': lambda u: 3 * rk_(u) * sinw(u, 1.2, 0.15),
+       'shoulder_L': lambda u: 3 * rk_(u) * sinw(u, 1.2, 0.15)},
+       tr={'hip': (lambda u: -6 * rk_(u) * sinw(u, 1.2), Z)}, eyes=[(0, 0), (0.3, 0.5), (2.1, 0.5), (2.4, 0)])
+# 揮手（角色左手，畫面右邊）
+WV_UP = Kf([(0.08, 0), (0.74, 1), (3.22, 1), (3.86, 0)])
+wv = lambda u: sinw(u, 0.56, 0.84) * envf(0.84, 2.9, 0.3)(u)
+action('wave', 4.4, yaw=Kf([(0, 0), (0.75, 0.22), (3.3, 0.18), (4.2, 0)]), pitch=Kf([(0, 0), (0.75, 0.12), (3.3, 0.1), (4.2, 0)]),
+       rot={'shoulder_L': lambda u: 52 * WV_UP(u), 'elbow_L': lambda u: 7 + 108 * WV_UP(u) + 14 * wv(u),
+            'wrist_L': lambda u: 10 * sinw(u, 0.56, 0.92) * envf(0.84, 2.9, 0.3)(u),
+            'head': lambda u: 4.5 * Kf([(0, 0), (0.75, -0.4), (1.8, -0.27), (2.6, -0.45), (3.4, -0.18), (4.2, 0)])(u) * -1},
+       eyes=[(0.7, 0), (0.85, 0.5), (3.2, 0.5), (3.35, 0)])
+
 # ---------------- physics (Spine 4.2 physics constraints) ----------------
 physics = []
 for i in (1, 2, 3):
