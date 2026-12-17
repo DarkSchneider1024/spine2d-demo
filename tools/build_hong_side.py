@@ -24,9 +24,11 @@ for _s, _f in (('b', 'arm_near'), ('f', 'arm_far')):
 # back (bk) and 3/4-back (qb, facing up-right) NB3 parts on the same canvas, shown only while she turns in the air.
 # Draw orders follow the handoff: back = near arm on screen left; 3/4 back = near arm on screen right.
 import os
-VIEW_DIR = {'bk': Path(os.environ.get('BACK_DIR', LAY.parent / 'back_nb3')), 'qb': Path(os.environ.get('QBACK_DIR', LAY.parent / 'qback_nb3'))}
+VIEW_DIR = {'bk': Path(os.environ.get('BACK_DIR', LAY.parent / 'back_nb3')), 'qb': Path(os.environ.get('QBACK_DIR', LAY.parent / 'qback_nb3')),
+            'sf': Path(os.environ.get('SFRONT_DIR', LAY.parent / 'sfront_nb3'))}
 VIEW_ORDER = {'bk': ['leg_far', 'leg_near', 'torso', 'skirt', 'arm_near', 'arm_far', 'hair_back', 'head'],
-              'qb': ['leg_far', 'leg_near', 'arm_far', 'torso', 'skirt', 'arm_near', 'hair_back', 'head']}
+              'qb': ['leg_far', 'leg_near', 'arm_far', 'torso', 'skirt', 'arm_near', 'hair_back', 'head'],
+              'sf': ['hair_back', 'leg_far', 'leg_near', 'arm_far', 'torso', 'skirt', 'arm_near', 'head']}
 VIEW_SLOTS = {v: [f'{v}_{p}' for p in VIEW_ORDER[v]] for v in VIEW_ORDER}
 for _v, _ps in VIEW_ORDER.items():
     for _p in _ps: FILES[f'{_v}_{_p}'] = str(VIEW_DIR[_v] / _p)
@@ -59,6 +61,7 @@ bone('skirt_f', 'skirt', 1060, 1010); bone('skirt_b', 'skirt', 700, 1010)   # fr
 bone('sp_legs', 'hip', 880, 1150)                                              # back-view legs: shortened while tucked
 bone('bk_arm_n', 'chest', 720, 572); bone('bk_arm_f', 'chest', 1030, 572)      # back-view shoulders
 bone('qb_arm_n', 'chest', 990, 575); bone('qb_arm_f', 'chest', 760, 572)       # 3/4-back shoulders
+bone('sf_arm_n', 'chest', 735, 580); bone('sf_arm_f', 'chest', 975, 575)       # 3/4-front shoulders
 HB = [(800, 250), (760, 610), (660, 800), (575, 980), (520, 1120)]   # hair_1 starts below where the head layer's hair ends
 for i in range(4):
     (x0, y0), (x1, y1) = HB[i], HB[i + 1]
@@ -433,28 +436,29 @@ def hy(t):
     return stand_y(t, legs)
 a.pos('hip', hx, hy)
 a.pos('root', C(0), C(0))
-# turn in the air (full 360): side -> 3/4 back -> back -> 3/4 back mirrored -> side,
+# turn in the air (full 360): side -> 3/4 back -> back -> 3/4 back mirrored -> 3/4 front mirrored -> 3/4 front -> side,
 # swapping to the back-view parts; each mirror flip happens on a view change or as a stepped key, never edge-on
-SPIN = [(0.93, 'qb'), (0.965, 'bk'), (1.00, 'qb'), (1.05, 'side')]
-a.rot('bk_arm_n', EK([(0, 0, 'io'), (0.95, 10, 'out'), (1.0, 6, 'io')])); a.rot('bk_arm_f', EK([(0, 0, 'io'), (0.95, -10, 'out'), (1.0, -6, 'io')]))
-a.rot('qb_arm_n', EK([(0, 0, 'io'), (0.93, -12, 'out'), (1.03, -8, 'io')])); a.rot('qb_arm_f', EK([(0, 0, 'io'), (0.93, 8, 'out'), (1.03, 6, 'io')]))
-a.scl('sp_legs', C(1), EK([(0, 1, 'io'), (0.9, 1, 'io'), (0.95, 0.72, 'out'), (1.04, 0.72, 'io'), (1.08, 1, 'io')]))
+SPIN = [(0.92, 'qb'), (0.95, 'bk'), (0.98, 'qb'), (1.01, 'sf'), (1.07, 'side')]
+a.rot('bk_arm_n', EK([(0, 0, 'io'), (0.94, 10, 'out'), (0.98, 6, 'io')])); a.rot('bk_arm_f', EK([(0, 0, 'io'), (0.94, -10, 'out'), (0.98, -6, 'io')]))
+a.rot('qb_arm_n', EK([(0, 0, 'io'), (0.92, -12, 'out'), (1.01, -8, 'io')])); a.rot('qb_arm_f', EK([(0, 0, 'io'), (0.92, 8, 'out'), (1.01, 6, 'io')]))
+a.rot('sf_arm_n', EK([(0, 0, 'io'), (1.0, 14, 'out'), (1.07, 8, 'io')])); a.rot('sf_arm_f', EK([(0, 0, 'io'), (1.0, -12, 'out'), (1.07, -6, 'io')]))
+a.scl('sp_legs', C(1), EK([(0, 1, 'io'), (0.9, 1, 'io'), (0.94, 0.72, 'out'), (1.03, 0.74, 'io'), (1.08, 1, 'io')]))
 a.rot('skirt', EK([(0, 0, 'io'), (0.27, 18, 'out'), (0.42, 14, 'io'), (0.60, 24, 'out'), (0.76, 20, 'io'), (0.88, -4, 'io'),
                    (1.12, 8, 'out'), (1.38, -8, 'in'), (1.54, 3, 'out'), (UL, 0, 'io')]))
 a.rot('hair_1', EK([(0, 0, 'io'), (0.15, -10, 'io'), (0.27, 18, 'out'), (0.6, 22, 'out'), (0.88, -15, 'io'), (1.0, 30, 'out'),
                     (1.38, -20, 'in'), (1.6, 4, 'out'), (UL, 0, 'io')]))
 j = a.json()
-j['bones']['hip']['scale'] = [{'time': 0, 'x': 1, 'y': 1}, {'time': 0.9, 'x': 1, 'y': 1}, {'time': 0.94, 'x': 0.94, 'y': 1},
-                             {'time': 0.99, 'x': 0.96, 'y': 1, 'curve': 'stepped'}, {'time': 1.0, 'x': -0.96, 'y': 1},
-                             {'time': 1.045, 'x': -0.94, 'y': 1, 'curve': 'stepped'}, {'time': 1.05, 'x': 0.9, 'y': 1},
-                             {'time': 1.09, 'x': 1, 'y': 1}]
+j['bones']['hip']['scale'] = [{'time': 0, 'x': 1, 'y': 1}, {'time': 0.9, 'x': 1, 'y': 1}, {'time': 0.93, 'x': 0.94, 'y': 1},
+                             {'time': 0.975, 'x': 0.96, 'y': 1, 'curve': 'stepped'}, {'time': 0.98, 'x': -0.96, 'y': 1},
+                             {'time': 1.035, 'x': -0.94, 'y': 1, 'curve': 'stepped'}, {'time': 1.04, 'x': 0.92, 'y': 1},
+                             {'time': 1.07, 'x': 0.95, 'y': 1}, {'time': 1.1, 'x': 1, 'y': 1}]
 def view_keys(view):
-    on = {'side': [(0, True)], 'qb': [(0, False)], 'bk': [(0, False)]}
+    on = {'side': [(0, True)], 'qb': [(0, False)], 'bk': [(0, False)], 'sf': [(0, False)]}
     for t, v in SPIN:
         for k in on: on[k].append((t, k == v))
     return on[view]
 SPIN_SLOTS = {}
-for vw, names in (('side', SIDE_SLOTS), ('qb', VIEW_SLOTS['qb']), ('bk', VIEW_SLOTS['bk'])):
+for vw, names in (('side', SIDE_SLOTS), ('qb', VIEW_SLOTS['qb']), ('bk', VIEW_SLOTS['bk']), ('sf', VIEW_SLOTS['sf'])):
     for n in names:
         SPIN_SLOTS[n] = {'attachment': [{'time': t, 'name': n if vis else None} for t, vis in view_keys(vw)]}
 av = Anim(UL, 40)
