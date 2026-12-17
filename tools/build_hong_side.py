@@ -19,6 +19,8 @@ def sstep(t): t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
 def r(v, n=2): return round(float(v), n)
 FILES = {'hair_back': 'hair_back', 'neck_fill': 'neck_fill', 'arm_b': 'arm_near', 'leg_b': 'leg_far', 'leg_f': 'leg_near',
          'torso': 'torso', 'skirt': 'skirt', 'arm_f': 'arm_far', 'head': 'head'}
+for _s, _f in (('b', 'arm_near'), ('f', 'arm_far')):
+    for _p in ('upper', 'fore', 'hand'): FILES[f'arm_{_s}_{_p}'] = f'{_f}_{_p}'
 
 # ---------------- bones (setup rotation 0: world = translation only) ----------------
 bones, BW = [], {}
@@ -33,8 +35,8 @@ def to_local(b, wx, wy): bx, by = BW[b]; return wx - bx, wy - by
 J = {'hip': (880, 1060), 'chest': (880, 760), 'neck': (872, 505),
      'thigh_f': (920, 1130), 'shin_f': (985, 1627), 'foot_f': (1043, 2106),
      'thigh_b': (830, 1140), 'shin_b': (782, 1616), 'foot_b': (600, 2138),
-     'upper_b': (880, 615), 'fore_b': (1017, 886), 'hand_b': (1137, 1105),
-     'upper_f': (777, 630), 'fore_f': (657, 886), 'hand_f': (568, 1131),
+     'upper_b': (880, 615), 'fore_b': (987.5, 900.9), 'hand_b': (1149.5, 1120.3),
+     'upper_f': (777, 630), 'fore_f': (694.6, 903.6), 'hand_f': (588.6, 1150.6),   # elbow = sleeve centre, wrist = cuff centre (split_arms.py)
      'skirt': (885, 1005), 'skirt_hem': (870, 1290)}
 bone('root', None, CX, FOOT)
 bone('hip', 'root', *J['hip'])
@@ -132,7 +134,9 @@ import os
 ARM_BW = float(os.environ.get('ARM_BW', 70))   # wide blend at the elbow so a bent arm curves instead of creasing
 attach('hair_back', 'hair_0', 30, by_y([f'hair_{i}' for i in range(4)], hair_ys))
 attach('neck_fill', 'chest', 24)
-attach('arm_b', 'upper_b', 18, limb('upper_b', 'fore_b', 'hand_b', ARM_BW, 22))
+# arm split into upper arm / hand / forearm (separate images, rigid on their own bones; the forearm's round cap
+# overlaps the upper arm at the elbow and the cuff hides the hand's wrist stub)
+attach('arm_b_upper', 'upper_b', 30); attach('arm_b_hand', 'hand_b', 30); attach('arm_b_fore', 'fore_b', 30)
 attach('leg_b', 'thigh_b', 30, limb('thigh_b', 'shin_b', 'foot_b', 55, 30, 'hip'))
 attach('torso', 'chest', 24, by_y(['head', 'chest', 'hip'], [470, 560, 960]))
 attach('leg_f', 'thigh_f', 30, limb('thigh_f', 'shin_f', 'foot_f', 55, 30, 'hip'))   # near leg in front of the body (high kicks), still under the skirt
@@ -145,7 +149,9 @@ def skirt_w(px):
         out.append([(b, w * k) for b, w in inf] + [('skirt_f', wf), ('skirt_b', wb)])
     return out
 attach('skirt', 'skirt', 22, skirt_w)
-attach('arm_f', 'upper_f', 18, limb('upper_f', 'fore_f', 'hand_f', ARM_BW, 22))
+# arm split into upper arm / hand / forearm (separate images, rigid on their own bones; the forearm's round cap
+# overlaps the upper arm at the elbow and the cuff hides the hand's wrist stub)
+attach('arm_f_upper', 'upper_f', 30); attach('arm_f_hand', 'hand_f', 30); attach('arm_f_fore', 'fore_f', 30)
 attach('head', 'head', 40)
 if VFX:
     im = Image.open(VFX).convert('RGBA'); im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
