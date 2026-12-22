@@ -1,7 +1,7 @@
 """Airborne hair + new windmill for 紅's side rig, added to an already built hong_side.json / .atlas.
 
   飄髮   離地時換成往後橫飄的後髮（flow），上升時髮尾往下拖、下墜時往上揚；落地淡回原本垂下的後髮
-  風車   空中一字馬連轉四圈，經過斜背、背面、斜正面，外面包一圈圈龍捲風（後半圈在背後、前半圈在前面）
+  風車   翻身雙手撐地倒立，兩腿像螺旋槳轉，外面是腿的黑色殘影（後半圈在背後、前半圈在前面）
 
 Textures live in assets/hong_side/hong_side_air.png (made once with --art, an extra atlas page).
 Usage: python3 tools/side_air_flow.py            (safe to run again; build_hong_side.py calls apply() itself)
@@ -53,6 +53,11 @@ def art(raw, views):
     for n, f in (('sp_front', 'skirt_split_f'), ('sp_back', 'skirt_split_b')):      # split skirt: outer front layer / inner back layer
         im = clean(Image.open(raw / f'{f}.png')).resize((800, 600), Image.LANCZOS); b = box(im); parts[n] = im.crop(b); at[n] = [b[0] + 496, b[1] + 900, b[2] + 496, b[3] + 900]
     im = clean(Image.open(raw / 'look_head.png')); b = box(im); parts['look'] = im.crop(b); at['look'] = b          # head turned 45 degrees to the viewer
+    # handstand windmill: body without legs, two legs, and the black scribble the legs leave behind
+    im = clean(Image.open(raw / 'hs_body.png')); b = box(im); parts['hs_body'] = im.crop(b); at['hs_body'] = b
+    g = np.asarray(clean(Image.open(raw / 'hs_legs.png'))); xm = np.mgrid[0:g.shape[0], 0:g.shape[1]][1]
+    for n, m in (('hs_leg_l', xm < 588), ('hs_leg_r', xm >= 588)): q = g.copy(); q[~m] = 0; im = Image.fromarray(q); b = box(im); parts[n] = im.crop(b); at[n] = b
+    parts['hs_spin'] = Image.open(raw / 'fx_spin.png').resize((640, 640), Image.LANCZOS)
     # 安全褲: opaque black cloth over the top of both legs (own shading and outline kept) plus a pelvis piece, so a split never shows skin
     src = (HERE / 'hong_side.atlas').read_text(encoding='utf-8').splitlines(); sheet = Image.open(HERE / 'hong_side.png').convert('RGBA')
     for n, hem, S_H, tag in (('leg_f', 229, SHORT_H, ''), ('leg_b', 195, SHORT_H, ''), ('leg_f', None, LONG_H, '_k'), ('leg_b', None, LONG_H, '_k')):      # _k: worn during kicks, reaches the stockings
@@ -85,7 +90,7 @@ def facing(yaw):
 
 
 def apply(skel):
-    mine = lambda n: n.startswith(('fl_', 'wr_', 'flow', 'ring_', 'so_', 'look', 'sp_front', 'sp_back', 'sq_'))
+    mine = lambda n: n.startswith(('fl_', 'wr_', 'flow', 'ring_', 'so_', 'look', 'hs_', 'sp_front', 'sp_back', 'sq_'))
     skel['bones'] = [b for b in skel['bones'] if not mine(b['name'])]; skel['slots'] = [s for s in skel['slots'] if not mine(s['name'])]
     att = skel['skins'][0]['attachments']
     for k in [k for k in att if mine(k)]: del att[k]
@@ -262,57 +267,80 @@ def apply(skel):
             an['slots'][f'so_{n}'] = {'attachment': dd([{'time': t, 'name': vis(t) and f'so_{n}' + ('_k' if cur(t) else '')} for t in sorted(set(T_) | {r(k['time'], 4) for k in b0})])}
         an['slots']['sp_back'] = {'attachment': dd([{'time': t, 'name': 'sp_back' if see(t) and cur(t) else None} for t in T_])}
 
-    # ---- 風車 ----
-    DUR, T0, T1, TURNS, FPS = 1.6, .16, 1.26, 4, 60; g = {k: sample(A['battle_idle'], k, 'rotate')(0) for k in ('hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b', 'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b')}
-    split_ = dict(hip=0, chest=0, head=0, thigh_f=84, shin_f=-1, foot_f=-42, thigh_b=-85, shin_b=12, foot_b=-34, upper_f=172, fore_f=8, hand_f=0, upper_b=128, fore_b=-16, hand_b=0)
-    duck = dict(g, hip=-4, chest=-14, thigh_f=62, shin_f=-88, foot_f=30, thigh_b=24, shin_b=-72, foot_b=52, upper_f=-20, fore_f=40, upper_b=-30, fore_b=40)
-    sm = lambda a, b, t: (lambda u: u * u * (3 - 2 * u))(max(0, min(1, (t - a) / (b - a))))
+    # ---- 風車：倒立螺旋槳 ----
+    # drawing pixels of the handstand art (1152 x 864) -> units below hs_root; mirrored, because she flips backwards onto her hands
+    S_, PX, PY, GY = 2.5, 588, 268, 803; hx_ = lambda x: r((x - PX) * S_); hy_ = lambda y: r((GY - y) * S_); DISC = [(.52, 292, .8), (.8, 250, .85), (1.08, 214, .95)]; GH = 3
+    nb = [{'name': 'hs_root', 'parent': 'root', 'scaleX': -1}, {'name': 'hs_body', 'parent': 'hs_root'}, {'name': 'hs_hair', 'parent': 'hs_body', 'x': hx_(500), 'y': hy_(652)}, {'name': 'hs_piv', 'parent': 'hs_root', 'y': hy_(PY)}]
+    nb += [{'name': f'hs_l{k}', 'parent': 'hs_piv'} for k in range(GH)]
+    for k, (_, cy, _) in enumerate(DISC): nb += [{'name': f'hs_f{k}', 'parent': 'hs_piv', 'y': r((PY - cy) * S_), 'scaleY': .27}, {'name': f'hs_s{k}', 'parent': f'hs_f{k}'}]
+    skel['bones'] += nb; idx = {b['name']: i for i, b in enumerate(skel['bones'])}; at = json.loads((HERE / 'hong_side_air.json').read_text(encoding='utf-8'))['at']; add_ = lambda n, b: put('ring_f0', {'name': n, 'bone': b}); vals = []
+    def discs(tag):
+        for k, (rad, cy, _) in enumerate(DISC):
+            y0 = r((PY - cy) * S_); far = 1200 if tag == 'b' else -1200; add_(f'hs_c{tag}{k}', 'hs_piv'); att[f'hs_c{tag}{k}'] = {f'hs_c{tag}{k}': {'type': 'clipping', 'end': f'hs_d{tag}{k}', 'vertexCount': 4, 'vertices': [-2200, y0, 2200, y0, 2200, r(y0 + far), -2200, r(y0 + far)]}}
+            add_(f'hs_d{tag}{k}', f'hs_s{k}'); att[f'hs_d{tag}{k}'] = {'hs_spin': {'width': r(1080 * rad * S_), 'height': r(1080 * rad * S_)}}
+    def legs_(tag):
+        for k in reversed(range(GH)):
+            for n in ('hs_leg_l', 'hs_leg_r'):
+                a, b, c, d = at[n]; add_(f'{n}_{tag}{k}', f'hs_l{k}'); att[f'{n}_{tag}{k}'] = {n: {'x': hx_((a + c) / 2), 'y': r((PY - (b + d) / 2) * S_), 'width': r((c - a) * S_), 'height': r((d - b) * S_)}}
+    discs('b'); legs_('b'); add_('hs_body', 'hs_body'); a, b, c, d = at['hs_body']; gx, gy, uv, vt, tri = 16, 24, [], [], []
+    for j in range(gy + 1):
+        for i in range(gx + 1):
+            px, py = a + (c - a) * i / gx, b + (d - b) * j / gy; uv += [r(i / gx, 4), r(j / gy, 4)]; q = max(0, min(1, (py - 640) / 130)) ** 1.6 * max(0, min(1, (528 - px) / 26)); L = [('hs_body', hx_(px), hy_(py), 1 - q), ('hs_hair', r(hx_(px) - hx_(500)), r(hy_(py) - hy_(652)), q)]; L = [z for z in L if z[3] > .001]
+            vt.append(len(L)); [vt.extend([idx[n], x_, y_, r(w, 4)]) for n, x_, y_, w in L]
+            if i < gx and j < gy: q = j * (gx + 1) + i; tri += [q, q + 1, q + gx + 2, q, q + gx + 2, q + gx + 1]
+    att['hs_body'] = {'hs_body': {'type': 'mesh', 'uvs': uv, 'triangles': tri, 'vertices': vt, 'hull': 0, 'width': c - a, 'height': d - b}}; legs_('f'); discs('f')
+
+    DUR, T0, T1, SPIN, FPS = 1.5, .17, 1.16, 27, 60; g = {k: sample(A['battle_idle'], k, 'rotate')(0) for k in ('hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b', 'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b')}
+    sm = lambda a, b, t: (lambda u: u * u * (3 - 2 * u))(max(0, min(1, (t - a) / (b - a)))); UP = 535 * S_ - W['hip'][1]
+    reach = dict(g, hip=-14, chest=-10, thigh_f=40, shin_f=-50, foot_f=16, thigh_b=6, shin_b=-24, foot_b=20, upper_f=110, fore_f=10, upper_b=118, fore_b=8)
+    hand = dict(hip=172, chest=0, head=20, thigh_f=70, shin_f=2, foot_f=-32, thigh_b=-70, shin_b=-2, foot_b=-20, upper_f=172, fore_f=4, hand_f=0, upper_b=176, fore_b=4, hand_b=0)
+    land = dict(g, hip=36, chest=-4, thigh_f=60, shin_f=-46, foot_f=0, thigh_b=2, shin_b=-40, foot_b=10, upper_f=120, fore_f=10, upper_b=130, fore_b=10)
     def pose(t):
-        K = [(0, g, -40), (.10, duck, -235), (.24, split_, 330), (T1, split_, 400), (1.42, duck, -190), (DUR, g, -40)]
+        K = [(0, g, -40), (.06, reach, -110), (T0, hand, UP), (T1, hand, UP), (1.27, land, 20), (1.36, dict(reach, upper_f=40, upper_b=50), -130), (DUR, g, -40)]
         for (a, p, y), (b, q, z) in zip(K, K[1:]):
             if t <= b: u = sm(a, b, t); return {k: p[k] + (q[k] - p[k]) * u for k in p}, y + (z - y) * u
         return g, -40
-    def yaw(t):
-        if t <= T0 or t >= T1: return None
-        u = (t - T0) / (T1 - T0); return 360 * TURNS * (u * 1.09 if u < .85 else .9265 + (1 - (1 - (u - .85) / .15) ** 2) * .0735)
-    ch = {b: {'rotate': []} for b in split_}; ch['hip'].update(translate=[], scale=[]); sk = []; legs = []; views = []; N = round(DUR * FPS)
-    arms = {'bk_arm_n': (-1, -7), 'bk_arm_f': (1, 7), 'qb_arm_n': (1, 12), 'qb_arm_f': (-1, -10), 'sf_arm_n': (-1, -8), 'sf_arm_f': (1, 8)}; ar = {b: [] for b in arms}
+    ch = {b: {'rotate': []} for b in g}; ch['hip']['translate'] = []; N = round(DUR * FPS); ch['root'] = {'translate': [{'time': 0, 'x': 0, 'y': 0}]}
     for i in range(N + 1):
-        t = i / FPS; T = r(t, 4); q, y = pose(t); w_ = yaw(t); v, flip, ext = facing(w_) if w_ is not None else ('', 1, 1); views.append((T, v)); open_ = sm(.12, .24, t) * (1 - sm(T1, 1.42, t))
-        for b, a in q.items(): ch[b]['rotate'].append({'time': T, 'value': r(a)})
-        ch['hip']['translate'].append({'time': T, 'x': 0, 'y': r(y)}); ch['hip']['scale'].append({'time': T, 'x': flip, 'y': 1, 'curve': 'stepped'})
-        legs.append({'time': T, 'x': 1, 'y': r(ext, 3), 'curve': 'stepped'}); sk.append({'time': T, 'x': r(1 + .72 * open_, 3), 'y': r(1 - .4 * open_, 3)})
-        for b, (sd, r0) in arms.items(): ar[b].append({'time': T, 'value': r(sd * (146 + 5 * math.sin(t * 9)) - r0)})
-    step = [views[0]] + [b for a, b in zip(views, views[1:]) if a[1] != b[1]]
-    for b in ('thigh_f', 'thigh_b'): ch[b]['scale'] = legs
-    for b in arms: ch[b] = {'rotate': ar[b]}
-    ch['skirt'] = {'scale': sk}; ch['root'] = {'translate': [{'time': 0, 'x': 0, 'y': 0}]}
-    slots_ = {}; on = lambda f: {'attachment': [{'time': t, 'name': f(v)} for t, v in step]}
-    for s in ('neck_fill', 'arm_b_upper', 'arm_b_hand', 'arm_b_fore', 'torso', 'skirt', 'arm_f_upper', 'arm_f_hand', 'arm_f_fore', 'head', 'hair_back'): slots_[s] = on(lambda v, s=s: None if v else s)
-    for v in ('bk', 'qb', 'sf'):
-        for p in ('torso', 'skirt', 'arm_near', 'arm_far', 'head'):
-            n = f'{v}_{p}'; slots_[n] = on(lambda q, v=v, n=n: (n + '_air' if n + '_air' in att[n] else n) if q == v else None)
-    for s, ok in (('flow', ('', 'sf')), ('flow_bk', ('bk',)), ('flow_qb', ('qb',))): slots_[s] = on(lambda q, ok=ok: 'flow' if q in ok else None)
-    o_, c_ = .20, 1.32                                 # 裙子換成一字馬專用的前後兩層
-    slots_['sp_back'] = {'attachment': [{'time': 0, 'name': None}, {'time': o_, 'name': 'sp_back'}, {'time': c_, 'name': None}]}
-    for q, v in (('skirt', ''), ('bk_skirt', 'bk'), ('qb_skirt', 'qb'), ('sf_skirt', 'sf')):
-        ks = sorted({t for t, _ in step} | {o_, c_}); at_ = lambda t: [w for a, w in step if a <= t][-1]
-        slots_[q] = {'attachment': [{'time': t, 'name': None if at_(t) != v else 'sp_front' if o_ <= t < c_ else q} for t in ks]}
-    for n in ('leg_f', 'leg_b'): slots_[f'so_{n}'] = {'attachment': [{'time': 0, 'name': f'so_{n}'}, {'time': o_, 'name': f'so_{n}_k'}, {'time': c_, 'name': f'so_{n}'}]}
-    ff = [r(i / 60, 4) for i in range(round(DUR * 60) + 1)]; lift = lambda t: 1 - sm(.16, .3, t) * (1 - sm(1.24, 1.36, t))
-    for i, a in enumerate(FAN):
-        e = abs(a) / 90; ch[f'sq_{i}'] = {'rotate': [{'time': t, 'value': r(e * (1 if a < 0 else -1) * (5 * math.sin(t * 23 + (0 if a < 0 else .8)) + 38 * lift(t)))} for t in ff], 'scale': [{'time': t, 'x': 1, 'y': r(1 + .06 * (1 - e) * math.sin(t * 19), 3)} for t in ff]}
-    ch['sq_c'] = {'scale': [{'time': 0, 'x': 1.16, 'y': 1.38}]}          # this rig's thighs sit lower than the drawing the skirt was painted on
-    mill = {'bones': ch, 'slots': slots_}; up = lambda t: sm(.08, .2, t) * (1 - sm(1.30, 1.5, t)); hair(mill, DUR, up, lambda t: T0 < t < T1)
-    fine = [r(i / 60, 4) for i in range(round(DUR * 60) + 1)]; ts = [r(i / 30, 4) for i in range(round(DUR * 30) + 1)]
-    for s in ('flow', 'flow_bk', 'flow_qb'): slots_[s]['rgba'] = [{'time': t, 'color': hexa(min(1, up(t) * 8))} for t in fine]
-    slots_['hair_back']['rgba'] = [{'time': t, 'color': hexa(1 - max(0, min(1, up(t) * 8 - 1)))} for t in fine]
-    F, Bk = (.95, .95, .9, .75, .28, .2), (.7, .7, .75, .85, .95, .75)
+        t = i / FPS; q, y = pose(t)
+        for b, a in q.items(): ch[b]['rotate'].append({'time': r(t, 4), 'value': r(a)})
+        ch['hip']['translate'].append({'time': r(t, 4), 'x': 0, 'y': r(y)})
+    slots_ = {}; swap = lambda n, only=(0, 9): [k for k in ([{'time': 0, 'name': n if only[0] == 0 else None}] + ([{'time': only[0], 'name': n}] if only[0] else []) + [{'time': T0, 'name': None}, {'time': T1, 'name': n}] + ([{'time': only[1], 'name': None}] if only[1] < 9 else []))]
+    for s in ('neck_fill', 'arm_b_upper', 'arm_b_hand', 'arm_b_fore', 'torso', 'arm_f_upper', 'arm_f_hand', 'arm_f_fore', 'head', 'leg_f', 'leg_b', 'so_pelvis'): slots_[s] = {'attachment': swap(s)}
+    slots_['hair_back'] = {'attachment': [{'time': 0, 'name': 'hair_back'}, {'time': .08, 'name': None}, {'time': 1.40, 'name': 'hair_back'}]}
+    o_, c_ = .10, 1.24; slots_['skirt'] = {'attachment': [{'time': 0, 'name': 'skirt'}, {'time': o_, 'name': 'sp_front'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'sp_front'}, {'time': c_, 'name': 'skirt'}]}
+    slots_['sp_back'] = {'attachment': [{'time': 0, 'name': None}, {'time': o_, 'name': 'sp_back'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'sp_back'}, {'time': c_, 'name': None}]}
+    for n in ('leg_f', 'leg_b'): slots_[f'so_{n}'] = {'attachment': [{'time': 0, 'name': f'so_{n}'}, {'time': o_, 'name': f'so_{n}_k'}, {'time': T0, 'name': None}, {'time': T1, 'name': f'so_{n}_k'}, {'time': c_, 'name': f'so_{n}'}]}
+    for i, a in enumerate(FAN): ch[f'sq_{i}'] = {'rotate': [{'time': 0, 'value': 0}]}
+    ch['sq_c'] = {'scale': [{'time': 0, 'x': 1.16, 'y': 1.3}]}
+    mill = {'bones': ch, 'slots': slots_}; up = lambda t: sm(.04, .1, t) * (1 - sm(1.30, 1.44, t)); hair(mill, DUR, up)
+    fine = [r(i / 60, 4) for i in range(N + 1)]; ts = [r(i / 30, 4) for i in range(round(DUR * 30) + 1)]
+    slots_['flow'] = {'attachment': [{'time': 0, 'name': None}, {'time': .05, 'name': 'flow'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'flow'}, {'time': 1.46, 'name': None}], 'rgba': [{'time': t, 'color': hexa(min(1, up(t) * 8))} for t in fine]}
+    # the spin itself: every leg copy is an affine squash of the drawn leg (x towards cos, tilted by sin), older copies fade
+    go = lambda t: sm(T0 - .02, .30, t) * (1 - sm(1.02, T1, t)); on_ = [t for t in fine if T0 <= t <= T1 + .001]; st = {'curve': 'stepped'}; deg = math.degrees; vis = lambda n: [{'time': 0, 'name': None}, {'time': T0, 'name': n}, {'time': T1, 'name': None}]
+    ch['hs_piv'] = {'rotate': [{'time': t, 'value': r(2.4 * math.sin(t * 13))} for t in on_]}; ch['hs_body'] = {'rotate': [{'time': t, 'value': r(1.2 * math.sin((t - T0) * SPIN * .5))} for t in on_]}
+    ch['hs_hair'] = {'rotate': [{'time': t, 'value': r(-go(t) * (12 + 9 * math.sin(t * 15)))} for t in on_]}; slots_['hs_body'] = {'attachment': vis('hs_body')}
+    for k in range(GH):
+        sc, sh = [], []; ang = lambda t: (t - T0) * SPIN - k * math.radians(17) * go(t)
+        for t in on_:
+            x_, y_ = math.cos(ang(t)), -.27 * math.sin(ang(t)); sc.append({'time': t, 'x': r(math.hypot(x_, y_), 4), 'y': r(1 - .12 * abs(math.sin(ang(t))), 4), **st}); sh.append({'time': t, 'x': r(deg(math.atan2(y_, x_))), 'y': 0, **st})
+        ch[f'hs_l{k}'] = {'scale': sc, 'shear': sh}
+        for n, sg in (('hs_leg_l', -1), ('hs_leg_r', 1)):
+            for tag, want in (('f', True), ('b', False)):
+                L = [{'time': 0, 'name': None}]
+                for t in on_[:-1]:
+                    v = n if ((math.sin(ang(t)) * sg > 0) == want) and (k == 0 or go(t) > .05) else None
+                    if v != L[-1]['name']: L.append({'time': t, 'name': v})
+                slots_[f'{n}_{tag}{k}'] = {'attachment': L + [{'time': T1, 'name': None}], **({'rgba': [{'time': t, 'color': hexa((.34, .18)[k - 1] * go(t))} for t in on_]} if k else {})}
+    for k, (rad, _, al) in enumerate(DISC):
+        ch[f'hs_s{k}'] = {'rotate': [{'time': t, 'value': r(-deg((t - T0) * SPIN - (1.08 - rad) * .9))} for t in on_], 'scale': [{'time': t, 'x': r(.7 + .3 * go(t), 3), 'y': r(.7 + .3 * go(t), 3)} for t in on_]}
+        for tag in 'bf': slots_[f'hs_c{tag}{k}'] = {'attachment': vis(f'hs_c{tag}{k}')}; slots_[f'hs_d{tag}{k}'] = {'attachment': vis('hs_spin'), 'rgba': [{'time': t, 'color': hexa(go(t) * al)} for t in on_]}
+    F, Bk = (.8, .6, .4, .2, .12, .1), (.6, .6, .6, .6, .5, .4)
     for i, (hh, ww) in enumerate(STACK):
-        env = lambda t: sm(.12, .28, t) * (1 - sm(1.22, 1.46, t)); tick = [t for t in ts if .1 <= t <= 1.5]
+        env = lambda t: sm(.1, .28, t) * (1 - sm(1.12, 1.34, t)); tick = [t for t in ts if .1 <= t <= 1.38]
         ch[f'wr_{i}'] = {'translate': [{'time': t, 'x': r(60 * hh * math.sin(t * 9 + i * .8)), 'y': r(20 + hh * 1950 * (.6 + .4 * env(t)))} for t in tick], 'scale': [{'time': t, 'x': r(ww * (.55 + .45 * env(t)) * (1 + .05 * math.sin(t * 19 + i)), 3), 'y': r(ww * (.55 + .45 * env(t)), 3)} for t in tick]}
         for n, al in (('b', Bk), ('f', F)):
-            slots_[f'ring_{n}{i}'] = {'attachment': [{'time': 0, 'name': None}] + [{'time': t, 'name': f'ring_{n}{(k + i * 5) % FRAMES}'} for k, t in enumerate(tick)] + [{'time': 1.52, 'name': None}], 'rgba': [{'time': t, 'color': hexa(env(t) * al[i])} for t in tick]}
+            slots_[f'ring_{n}{i}'] = {'attachment': [{'time': 0, 'name': None}] + [{'time': t, 'name': f'ring_{n}{(k + i * 5) % FRAMES}'} for k, t in enumerate(tick)] + [{'time': 1.42, 'name': None}], 'rgba': [{'time': t, 'color': hexa(env(t) * al[i])} for t in tick]}
     A['skill_windmill'] = mill
     return sorted(AIR) + ['skill_windmill']
 

@@ -121,3 +121,4 @@
 `node tools/side_loadtest.mjs assets/hong_side` 檢查每個動畫能播；`tools/side_verify.mjs` + `tools/side_render.py` 出逐格圖。
 
 `assets/hong_brawler/` 是早上從 ai-vtuber 複製的舊側面骨架（qing-nikke-battle 的 images_hong 部件、整張換圖），QA 不合格，頁面已不再使用，只留著對照。
+- 2026-12-23 風車改成倒立螺旋槳（同一支 `tools/side_air_flow.py`）：翻身雙手撐地，兩腿一字張開當螺旋槳轉約四圈，外圍是黑色筆刷殘影（後半圈在身後、前半圈在身前，用 Spine clipping 分前後），再翻身落地。身體、左右腿是 NB3 透明部件（`hs_body`、`hs_leg_l`、`hs_leg_r`），殘影是 `hs_spin`。取代 12-22 的站姿風車。
