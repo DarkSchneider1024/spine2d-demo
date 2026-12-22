@@ -275,7 +275,7 @@ def cycle(dur, lean, stride, knee, arm, flight):
     a.rot('upper_b', lambda t: arm * math.sin(2 * math.pi * t / dur) + 15); a.rot('fore_b', C(95)); a.rot('hand_b', C(-10))
     a.rot('skirt', lambda t: 3 + 3 * math.sin(4 * math.pi * t / dur))
     return a.json()
-anims['run'] = cycle(0.56, -16, 34, 95, 40, 22)
+anims['run'] = cycle(0.72, -8, 22, 52, 24, 4)
 anims['dash'] = cycle(0.36, -30, 44, 120, 26, 30)
 
 def oneshot(dur, seq, extra=(), root=None, vfx=None, skirt=None):

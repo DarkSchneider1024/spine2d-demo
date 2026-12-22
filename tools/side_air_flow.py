@@ -52,6 +52,7 @@ def art(raw, views):
             o = q * m; al = o[..., 3:]; o = np.concatenate([np.divide(o[..., :3], al, out=np.zeros_like(o[..., :3]), where=al > .004), al], -1); parts[f'ring_{n}{i}'] = Image.fromarray((o.clip(0, 1) * 255).astype('uint8'))
     for n, f in (('sp_front', 'skirt_split_f'), ('sp_back', 'skirt_split_b')):      # split skirt: outer front layer / inner back layer
         im = clean(Image.open(raw / f'{f}.png')).resize((800, 600), Image.LANCZOS); b = box(im); parts[n] = im.crop(b); at[n] = [b[0] + 496, b[1] + 900, b[2] + 496, b[3] + 900]
+    im = clean(Image.open(raw / 'look_head.png')); b = box(im); parts['look'] = im.crop(b); at['look'] = b          # head turned 45 degrees to the viewer
     # 安全褲: opaque black cloth over the top of both legs (own shading and outline kept) plus a pelvis piece, so a split never shows skin
     src = (HERE / 'hong_side.atlas').read_text(encoding='utf-8').splitlines(); sheet = Image.open(HERE / 'hong_side.png').convert('RGBA')
     for n, hem, S_H, tag in (('leg_f', 229, SHORT_H, ''), ('leg_b', 195, SHORT_H, ''), ('leg_f', None, LONG_H, '_k'), ('leg_b', None, LONG_H, '_k')):      # _k: worn during kicks, reaches the stockings
@@ -84,7 +85,7 @@ def facing(yaw):
 
 
 def apply(skel):
-    mine = lambda n: n.startswith(('fl_', 'wr_', 'flow', 'ring_', 'so_', 'sp_front', 'sp_back', 'sq_'))
+    mine = lambda n: n.startswith(('fl_', 'wr_', 'flow', 'ring_', 'so_', 'look', 'sp_front', 'sp_back', 'sq_'))
     skel['bones'] = [b for b in skel['bones'] if not mine(b['name'])]; skel['slots'] = [s for s in skel['slots'] if not mine(s['name'])]
     att = skel['skins'][0]['attachments']
     for k in [k for k in att if mine(k)]: del att[k]
@@ -157,10 +158,40 @@ def apply(skel):
         att[f'so_{n}'] = S_
     a, b, w, h = PELVIS; att['so_pelvis'] = {'so_pelvis': {'x': r(X(a + w / 2) - W['hip'][0]), 'y': r(Y(b + h / 2) - W['hip'][1]), 'width': w, 'height': h}}
     put('torso', {'name': 'so_leg_b', 'bone': 'thigh_b', 'attachment': 'so_leg_b'}); put('torso', {'name': 'so_pelvis', 'bone': 'hip', 'attachment': 'so_pelvis'}); put('skirt', {'name': 'so_leg_f', 'bone': 'thigh_f', 'attachment': 'so_leg_f'})
+    skel['animations'].pop('look_camera', None)
     for an in skel['animations'].values():
         for n, m in (('leg_f', 'so_leg_f'), ('leg_b', 'so_leg_b'), ('leg_b', 'so_pelvis')):
             an['slots'].pop(m, None)
             if 'attachment' in an['slots'].get(n, {}): an['slots'][m] = {'attachment': [{**k, 'name': k['name'] and m} for k in an['slots'][n]['attachment']]}
+
+    # ---- 看鏡頭 look_camera：疊在待機上播（track 1），五官往鏡頭滑過去、中段換成斜正面的臉，最後停住 ----
+    names_ = [b['name'] for b in skel['bones']]; hm = att['head']['head']; hv, i = [], 0
+    if len(hm['vertices']) == len(hm['uvs']): o = W[next(s['bone'] for s in skel['slots'] if s['name'] == 'head')]; hv = [[(names_.index('head'), o[0] + hm['vertices'][q], o[1] + hm['vertices'][q + 1], 1)] for q in range(0, len(hm['vertices']), 2)]
+    else:
+        while i < len(hm['vertices']):
+            q = hm['vertices'][i]; i += 1; hv.append([(lambda b, x, y, w: (b, W[names_[b]][0] + x, W[names_[b]][1] + y, w))(*hm['vertices'][i + 4 * k:i + 4 * k + 4]) for k in range(q)]); i += 4 * q
+    hp = [(sum(x * w for _, x, _, w in v), sum(y * w for _, _, y, w in v)) for v in hv]; a, b, c, d = at['look']; gx, gy, uv, vs, tri, lp = 14, 20, [], [], [], []
+    for j in range(gy + 1):
+        for i in range(gx + 1):
+            px, py = a + (c - a) * i / gx, b + (d - b) * j / gy; wx, wy = X(px), Y(py); uv += [r(i / gx, 4), r(j / gy, 4)]; lp.append((px, py)); near = sorted(range(len(hp)), key=lambda q: (hp[q][0] - wx) ** 2 + (hp[q][1] - wy) ** 2)[:4]; inf = {}
+            for q in near:
+                k = 1 / (30 + math.dist(hp[q], (wx, wy)))
+                for bn, _, _, w in hv[q]: inf[bn] = inf.get(bn, 0) + w * k
+            inf = sorted(inf.items(), key=lambda z: -z[1])[:4]; tot = sum(w for _, w in inf); vs.append([(bn, w / tot) for bn, w in inf])
+            if i < gx and j < gy: q = j * (gx + 1) + i; tri += [q, q + 1, q + gx + 2, q, q + gx + 2, q + gx + 1]
+    vt = []
+    for (px, py), inf in zip(lp, vs): vt.append(len(inf)); [vt.extend([bn, r(X(px) - W[names_[bn]][0]), r(Y(py) - W[names_[bn]][1]), r(w, 4)]) for bn, w in inf]
+    att['look'] = {'look': {'type': 'mesh', 'uvs': uv, 'triangles': tri, 'vertices': vt, 'hull': 0, 'width': c - a, 'height': d - b}}; slots.insert(next(i for i, q in enumerate(slots) if q['name'] == 'head') + 1, {'name': 'look', 'bone': 'head'})
+    s3 = lambda e0, e1, v: (lambda q: q * q * (3 - 2 * q))(max(0, min(1, (v - e0) / (e1 - e0)))); face = lambda x, y: s3(820, 940, x) * s3(230, 350, y) * (1 - s3(500, 600, y))
+    off_h = [z for (wx, wy), v in zip(hp, hv) for z in [r(-38 * face(wx + CX, CY - wy) + 34 * s3(930, 1030, wx + CX) * (1 - s3(300, 370, CY - wy))), 0] * (1 if len(hm['vertices']) == len(hm['uvs']) else len(v))]
+    off_l = [z for (px, py), inf in zip(lp, vs) for z in [r(38 * face(px, py) - 34 * s3(940, 1050, px)), 0] * len(inf)]
+    hbm, off_b, i = att['hair_back']['hair_back'], [], 0          # long back hair follows the turn: pulled in towards the neck
+    while i < len(hbm['vertices']):
+        q = hbm['vertices'][i]; inf = [hbm['vertices'][i + 1 + 4 * k:i + 5 + 4 * k] for k in range(q)]; i += 1 + 4 * q; px = sum((W[names_[b]][0] + x) * w for b, x, _, w in inf) + CX; py = CY - sum((W[names_[b]][1] + y) * w for b, _, y, w in inf)
+        off_b += [r(max(0, 820 - px) * (.2 + .2 * s3(300, 620, py))), 0] * q
+    T_ = .5; ease = [i / 10 for i in range(11)]; key = lambda off, f: [{'time': r(T_ * u, 4), 'vertices': [r(z * f(s3(0, 1, u))) for z in off]} for u in ease]; rgb = lambda f: [{'time': r(T_ * i / 30, 4), 'color': 'ffffff%02x' % round(255 * f(s3(0, 1, i / 30)))} for i in range(31)]
+    skel['animations']['look_camera'] = {'slots': {'look': {'attachment': [{'time': 0, 'name': 'look'}], 'rgba': rgb(lambda u: s3(.2, .3, u))}, 'head': {'rgba': rgb(lambda u: 1 - s3(.3, .38, u))}},
+        'attachments': {'default': {'hair_back': {'hair_back': {'deform': key(off_b, lambda u: u)}}, 'head': {'head': {'deform': key(off_h, lambda u: u)}}, 'look': {'look': {'deform': key(off_l, lambda u: 1 - u)}}}}}
 
     # ---- sampled values of an existing animation ----
     A = skel['animations']
@@ -203,6 +234,10 @@ def apply(skel):
                 for k in s[f'{v}_head']['attachment']: k['name'] = k['name'] and f'{v}_head_air'
         for v in ('', 'bk_', 'qb_', 'sf_'):
             if f'{v}hair_back' in s: s[f'{v}hair_back']['rgba'] = inv
+
+    # ---- 待機呼吸：吸氣時胸廓、肩膀和頭一起微微升高 ----
+    for name, dur in (('battle_idle', 2.4), ('idle', 2.4)):
+        if name in A: A[name]['bones'].setdefault('chest', {})['translate'] = [{'time': r(dur * i / 24, 4), 'x': 0, 'y': r(7 - 7 * math.cos(2 * math.pi * i / 24))} for i in range(25)]
 
     # ---- 踢腿：腿抬高時換上前後兩層的裙子，前緣跟著踢的腿、後緣跟著站的腿 ----
     for name in KICKS:
