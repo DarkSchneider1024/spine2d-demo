@@ -14,8 +14,10 @@ HERE = Path(__file__).resolve().parent.parent / 'assets/hong_side'
 r = lambda v, n=2: round(float(v), n)
 FRAMES, RING = 12, (508, 150)
 FLOW_BOX, STEP, NB = (-692, 153, 1711, 1117), 225, 6            # flow art in the side drawing's pixel space
-SHORT_H, PELVIS = 300, (790, 975, 260, 178)
+SHORT_H, LONG_H, PELVIS = 300, 390, (790, 975, 260, 178)
 STACK = [(.02, .52), (.14, .68), (.28, .85), (.43, 1.02), (.62, 1.2), (.90, 1.34)]          # whirlwind rings: height, width
+KICKS = ('atk1_sweep', 'atk2_roundhouse', 'atk3_axe_launcher', 'air_kick', 'skill_tenzan_kick', 'skill_arashi_kick', 'ultimate_crimson_kick', 'skill_hyakuretsu', 'front_kick')
+FAN = [-90, -60, -30, 0, 30, 60, 90]                           # split skirt: one bone per pleat group, turned with the legs
 AIR = {'jump': 1, 'jump_up': 1, 'air_kick': 1, 'skill_tenzan_kick': 1, 'ultimate_crimson_kick': 1}
 
 
@@ -52,10 +54,10 @@ def art(raw, views):
         im = clean(Image.open(raw / f'{f}.png')).resize((800, 600), Image.LANCZOS); b = box(im); parts[n] = im.crop(b); at[n] = [b[0] + 496, b[1] + 900, b[2] + 496, b[3] + 900]
     # 安全褲: opaque black cloth over the top of both legs (own shading and outline kept) plus a pelvis piece, so a split never shows skin
     src = (HERE / 'hong_side.atlas').read_text(encoding='utf-8').splitlines(); sheet = Image.open(HERE / 'hong_side.png').convert('RGBA')
-    for n, hem in (('leg_f', 229), ('leg_b', 195)):
-        x, y, w, _ = map(int, src[src.index(n) + 1][7:].split(',')); a = np.asarray(sheet.crop((x, y, x + w, y + SHORT_H)), np.float32).copy(); y, x = np.mgrid[0:SHORT_H, 0:w]; hem = hem + 7 * np.sin(x / 70)
+    for n, hem, S_H, tag in (('leg_f', 229, SHORT_H, ''), ('leg_b', 195, SHORT_H, ''), ('leg_f', None, LONG_H, '_k'), ('leg_b', None, LONG_H, '_k')):      # _k: worn during kicks, reaches the stockings
+        x, y, w, _ = map(int, src[src.index(n) + 1][7:].split(',')); a = np.asarray(sheet.crop((x, y, x + w, y + S_H)), np.float32).copy(); y, x = np.mgrid[0:S_H, 0:w]; hem = hem + 7 * np.sin(x / 70) if hem else 352 - .15 * (x - 40) if n == 'leg_f' else 284 + 34 * (1 - np.exp(-np.clip(x - 240, 0, None) / 60))
         lum = a[..., :3].mean(-1) / 255; base = np.array([25, 23, 31]) * (.72 + 1.15 * lum[..., None]); line = np.exp(-((y - hem + 3) / 3.2) ** 2)[..., None]; seam = np.exp(-((y - hem + 17) / 1.8) ** 2)[..., None] * .35
-        a[..., :3] = base * (1 - .65 * line) + np.array([70, 66, 80]) * seam; a[..., 3] *= np.clip((hem - y) / 2 + .5, 0, 1); parts[f'so_{n}'] = Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
+        a[..., :3] = base * (1 - .65 * line) + np.array([70, 66, 80]) * seam; a[..., 3] *= np.clip((hem - y) / 2 + .5, 0, 1); parts[f'so_{n}{tag}'] = Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
     from PIL import ImageDraw, ImageFilter
     w, h = PELVIS[2:]; im = Image.new('L', (w * 2, h * 2), 0); d = ImageDraw.Draw(im); d.rounded_rectangle([44, 12, w * 2 - 44, h * 2 - 12], 156, fill=255); d.rectangle([48, 12, w * 2 - 52, 120], fill=255)
     m = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; y, x = np.mgrid[0:h, 0:w]; e = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
@@ -106,7 +108,7 @@ def apply(skel):
     for i in range(1, NB + 1):
         bx, by = X(740 - i * STEP), Y(470 + 150 + 20 * i); add.append({'name': f'fl_{i}', 'parent': prev[0], 'x': r(bx - prev[1]), 'y': r(by - prev[2])}); prev = (f'fl_{i}', bx, by); pos.append((bx, by))
     for i, _ in enumerate(STACK): add.append({'name': f'wr_{i}', 'parent': 'root', 'x': 0, 'y': 0})
-    sx, sy = X(916) - W['hip'][0], Y(1010) - W['hip'][1]; add += [{'name': 'sq_c', 'parent': 'hip', 'x': r(sx), 'y': r(sy)}, {'name': 'sq_l', 'parent': 'sq_c', 'x': -90, 'y': 0}, {'name': 'sq_r', 'parent': 'sq_c', 'x': 90, 'y': 0}, {'name': 'sq_d', 'parent': 'sq_c', 'x': 0, 'y': -40}]
+    sx, sy = X(916) - W['hip'][0], Y(1010) - W['hip'][1]; add += [{'name': 'sq_c', 'parent': 'hip', 'x': r(sx), 'y': r(sy)}] + [{'name': f'sq_{i}', 'parent': 'sq_c', 'rotation': a} for i, a in enumerate(FAN)]
     skel['bones'] += add; idx = {b['name']: i for i, b in enumerate(skel['bones'])}; names = ['fl_root'] + [f'fl_{i}' for i in range(1, NB + 1)]
     x0, y0, w, h = FLOW_BOX; nx, ny = 30, 12; uv, vt, tri = [], [], []
     for j in range(ny + 1):
@@ -124,13 +126,13 @@ def apply(skel):
     slots = skel['slots']; put = lambda before, s: slots.insert(next(i for i, q in enumerate(slots) if q['name'] == before), s)
     for name, before in (('flow', 'hair_back'), ('flow_bk', 'bk_head'), ('flow_qb', 'qb_head')): put(before, {'name': name, 'bone': 'head'}); att[name] = {'flow': mesh}
     RW = 1720
-    A4 = json.loads((HERE / 'hong_side_air.json').read_text(encoding='utf-8'))['at']; so = {'sq_c': (X(916), Y(1010)), 'sq_l': (X(826), Y(1010)), 'sq_r': (X(1006), Y(1010)), 'sq_d': (X(916), Y(1050))}
+    A4 = json.loads((HERE / 'hong_side_air.json').read_text(encoding='utf-8'))['at']
     for name, before in (('sp_back', 'leg_b'), ('sp_front', 'skirt')):
         a, b, c, d_ = A4[name]; gx, gy, uv2, vs2, tr2 = 16, 8, [], [], []; st = lambda e0, e1, v: (lambda q: q * q * (3 - 2 * q))(max(0, min(1, (v - e0) / (e1 - e0))))
         for j in range(gy + 1):
             for i in range(gx + 1):
-                px, py = a + (c - a) * i / gx, b + (d_ - b) * j / gy; uv2 += [r(i / gx, 4), r(j / gy, 4)]; side = st(70, 260, abs(px - 916)); dn = st(1030, 1180, py) * (1 - side); L = [('sq_l' if px < 916 else 'sq_r', side), ('sq_d', dn), ('sq_c', 1 - side - dn)]; L = [q for q in L if q[1] > .001]
-                vs2.append(len(L)); [vs2.extend([idx[q], r(X(px) - so[q][0]), r(Y(py) - so[q][1]), r(u, 4)]) for q, u in L]
+                px, py = a + (c - a) * i / gx, b + (d_ - b) * j / gy; uv2 += [r(i / gx, 4), r(j / gy, 4)]; dx, dy = px - 916, py - 1010; w_ = st(.3, .62, max(abs(dx) / 320, dy / 215)); an = max(-90, min(89.99, math.degrees(math.atan2(dx, dy)))); k_ = int((an + 90) // 30); f_ = (an + 90) / 30 - k_; L = [('sq_c', 0, 1 - w_), (f'sq_{k_}', FAN[k_], w_ * (1 - f_)), (f'sq_{k_ + 1}', FAN[k_ + 1], w_ * f_)]; L = [q for q in L if q[2] > .001]; rot = lambda a: (lambda c, s: (r(c * dx - s * dy), r(-s * dx - c * dy)))(math.cos(math.radians(a)), math.sin(math.radians(a)))
+                vs2.append(len(L)); [vs2.extend([idx[q], *rot(a_), r(u, 4)]) for q, a_, u in L]
                 if i < gx and j < gy: q = j * (gx + 1) + i; tr2 += [q, q + 1, q + gx + 2, q, q + gx + 2, q + gx + 1]
         mesh2 = {'type': 'mesh', 'uvs': uv2, 'triangles': tr2, 'vertices': vs2, 'hull': 0, 'width': c - a, 'height': d_ - b}
         if name == 'sp_back': put(before, {'name': name, 'bone': 'sq_c'}); att[name] = {name: mesh2}
@@ -143,12 +145,16 @@ def apply(skel):
     for name, bone in (('bk_head', 'head'), ('qb_head', 'head'), ('sf_torso', 'chest')):
         a, b, c, d = at[name + '_air']; o = W[bone]; att[name][name + '_air'] = {'x': r(X((a + c) / 2) - o[0]), 'y': r(Y((b + d) / 2) - o[1]), 'width': c - a, 'height': d - b}
 
+    def part(a, vs, H, S_H):                           # the top S_H rows of a leg mesh
+        ok = [a['uvs'][2 * q + 1] * H <= S_H for q in range(len(vs))]; T = [a['triangles'][q:q + 3] for q in range(0, len(a['triangles']), 3)]; T = [q for q in T if all(ok[c] for c in q)]
+        use = sorted({c for q in T for c in q}); new = {c: i for i, c in enumerate(use)}
+        return {'type': 'mesh', 'uvs': [u for c in use for u in (a['uvs'][2 * c], r(a['uvs'][2 * c + 1] * H / S_H, 5))], 'triangles': [new[c] for q in T for c in q], 'vertices': [u for c in use for u in vs[c]], 'hull': 0, 'width': a['width'], 'height': S_H}
     for n in ('leg_f', 'leg_b'):                       # shorts legs: the top rows of the leg mesh, same bones and weights
         a = att[n][n]; H = a['height']; vs, i = [], 0
         while i < len(a['vertices']): q = 1 + 4 * a['vertices'][i]; vs.append(a['vertices'][i:i + q]); i += q
-        ok = [a['uvs'][2 * q + 1] * H <= SHORT_H for q in range(len(vs))]; T = [a['triangles'][q:q + 3] for q in range(0, len(a['triangles']), 3)]; T = [q for q in T if all(ok[c] for c in q)]
-        use = sorted({c for q in T for c in q}); new = {c: i for i, c in enumerate(use)}
-        att[f'so_{n}'] = {f'so_{n}': {'type': 'mesh', 'uvs': [u for c in use for u in (a['uvs'][2 * c], r(a['uvs'][2 * c + 1] * H / SHORT_H, 5))], 'triangles': [new[c] for q in T for c in q], 'vertices': [u for c in use for u in vs[c]], 'hull': 0, 'width': a['width'], 'height': SHORT_H}}
+        S_ = {}
+        for tag, S_H in (('', SHORT_H), ('_k', LONG_H)): S_[f'so_{n}{tag}'] = part(a, vs, H, S_H)
+        att[f'so_{n}'] = S_
     a, b, w, h = PELVIS; att['so_pelvis'] = {'so_pelvis': {'x': r(X(a + w / 2) - W['hip'][0]), 'y': r(Y(b + h / 2) - W['hip'][1]), 'width': w, 'height': h}}
     put('torso', {'name': 'so_leg_b', 'bone': 'thigh_b', 'attachment': 'so_leg_b'}); put('torso', {'name': 'so_pelvis', 'bone': 'hip', 'attachment': 'so_pelvis'}); put('skirt', {'name': 'so_leg_f', 'bone': 'thigh_f', 'attachment': 'so_leg_f'})
     for an in skel['animations'].values():
@@ -198,6 +204,29 @@ def apply(skel):
         for v in ('', 'bk_', 'qb_', 'sf_'):
             if f'{v}hair_back' in s: s[f'{v}hair_back']['rgba'] = inv
 
+    # ---- 踢腿：腿抬高時換上前後兩層的裙子，前緣跟著踢的腿、後緣跟著站的腿 ----
+    for name in KICKS:
+        an = A[name]; dur = max(k.get('time', 0) for b in an['bones'].values() for tl in b.values() for k in tl); N = round(dur * 60); tf, tb = sample(an, 'thigh_f', 'rotate'), sample(an, 'thigh_b', 'rotate')
+        for b in [b for b in an['bones'] if b.startswith('sq_')]: del an['bones'][b]
+        sk_ = [{**k, 'name': k['name'] and 'skirt'} for k in an['slots'].get('skirt', {}).get('attachment', [{'time': 0, 'name': 'skirt'}])]
+        on_, st_, h, l, keys = False, [], None, None, {i: ([], []) for i in range(len(FAN))}
+        for i in range(N + 1):
+            t = dur * i / N; q = (wrap(tf(t)) - 7, wrap(tb(t)) + 5); hi, lo = max(q), min(q); on_ = hi > (50 if on_ else 56); st_.append(on_); k = .4
+            h, l = (hi, lo) if h is None or not on_ else (h + (hi - h) * k, l + (lo - l) * k); H = max(40, min(126, h + 4)); L = max(-92, min(-34, l - 40)); M = (H + L) / 2; shut = max(0, 1 - (H - L) / 180)
+            for j, a in enumerate(FAN):
+                e = abs(a) / 90; g_ = M + ((L if a < 0 else H) - M) * e; keys[j][0].append({'time': r(t, 4), 'value': r(g_ - a + 3 * e * math.sin(t * 21 + j))}); keys[j][1].append({'time': r(t, 4), 'x': 1.12, 'y': r(1.24 * (1 + shut * (.42 - .62 * e)) * (1 + .03 * math.sin(t * 17 + j)), 3)})
+        for i in range(1, N + 1):                      # no flicker back to the plain skirt between rapid kicks
+            if st_[i - 1] and not st_[i] and any(st_[i:i + 10]): st_[i] = True
+        for j in keys: an['bones'][f'sq_{j}'] = {'rotate': keys[j][0], 'scale': keys[j][1]}
+        an['bones']['sq_c'] = {'scale': [{'time': 0, 'x': 1.1, 'y': 1.1}]}
+        see = lambda t: next((k['name'] for k in reversed(sk_) if k.get('time', 0) <= t + 1e-6), None); T_ = sorted({r(k.get('time', 0), 4) for k in sk_} | {r(dur * i / N, 4) for i in range(1, N + 1) if st_[i] != st_[i - 1]} | {0}); cur = lambda t: st_[min(N, round(t / dur * N))]
+        dd = lambda L_: [k for i, k in enumerate(L_) if i == 0 or k['name'] != L_[i - 1]['name']]
+        an['slots']['skirt'] = {**an['slots'].get('skirt', {}), 'attachment': dd([{'time': t, 'name': see(t) and ('sp_front' if cur(t) else 'skirt')} for t in T_])}
+        for n in ('leg_f', 'leg_b'):
+            b0 = [{'time': 0, **k} for k in an['slots'].get(n, {}).get('attachment', [{'time': 0, 'name': n}])]; vis = lambda t: next((k['name'] for k in reversed(b0) if k['time'] <= t + 1e-6), None)
+            an['slots'][f'so_{n}'] = {'attachment': dd([{'time': t, 'name': vis(t) and f'so_{n}' + ('_k' if cur(t) else '')} for t in sorted(set(T_) | {r(k['time'], 4) for k in b0})])}
+        an['slots']['sp_back'] = {'attachment': dd([{'time': t, 'name': 'sp_back' if see(t) and cur(t) else None} for t in T_])}
+
     # ---- 風車 ----
     DUR, T0, T1, TURNS, FPS = 1.6, .16, 1.26, 4, 60; g = {k: sample(A['battle_idle'], k, 'rotate')(0) for k in ('hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b', 'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b')}
     split_ = dict(hip=0, chest=0, head=0, thigh_f=84, shin_f=-1, foot_f=-42, thigh_b=-85, shin_b=12, foot_b=-34, upper_f=172, fore_f=8, hand_f=0, upper_b=128, fore_b=-16, hand_b=0)
@@ -234,9 +263,10 @@ def apply(skel):
     for q, v in (('skirt', ''), ('bk_skirt', 'bk'), ('qb_skirt', 'qb'), ('sf_skirt', 'sf')):
         ks = sorted({t for t, _ in step} | {o_, c_}); at_ = lambda t: [w for a, w in step if a <= t][-1]
         slots_[q] = {'attachment': [{'time': t, 'name': None if at_(t) != v else 'sp_front' if o_ <= t < c_ else q} for t in ks]}
+    for n in ('leg_f', 'leg_b'): slots_[f'so_{n}'] = {'attachment': [{'time': 0, 'name': f'so_{n}'}, {'time': o_, 'name': f'so_{n}_k'}, {'time': c_, 'name': f'so_{n}'}]}
     ff = [r(i / 60, 4) for i in range(round(DUR * 60) + 1)]; lift = lambda t: 1 - sm(.16, .3, t) * (1 - sm(1.24, 1.36, t))
-    ch['sq_l'] = {'rotate': [{'time': t, 'value': r(5 * math.sin(t * 23) + 38 * lift(t))} for t in ff]}; ch['sq_r'] = {'rotate': [{'time': t, 'value': r(-5 * math.sin(t * 23 + .8) - 38 * lift(t))} for t in ff]}
-    ch['sq_d'] = {'scale': [{'time': t, 'x': 1, 'y': r(1 + .06 * math.sin(t * 19), 3)} for t in ff]}
+    for i, a in enumerate(FAN):
+        e = abs(a) / 90; ch[f'sq_{i}'] = {'rotate': [{'time': t, 'value': r(e * (1 if a < 0 else -1) * (5 * math.sin(t * 23 + (0 if a < 0 else .8)) + 38 * lift(t)))} for t in ff], 'scale': [{'time': t, 'x': 1, 'y': r(1 + .06 * (1 - e) * math.sin(t * 19), 3)} for t in ff]}
     ch['sq_c'] = {'scale': [{'time': 0, 'x': 1.16, 'y': 1.38}]}          # this rig's thighs sit lower than the drawing the skirt was painted on
     mill = {'bones': ch, 'slots': slots_}; up = lambda t: sm(.08, .2, t) * (1 - sm(1.30, 1.5, t)); hair(mill, DUR, up, lambda t: T0 < t < T1)
     fine = [r(i / 60, 4) for i in range(round(DUR * 60) + 1)]; ts = [r(i / 30, 4) for i in range(round(DUR * 30) + 1)]
