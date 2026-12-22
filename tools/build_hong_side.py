@@ -534,5 +534,7 @@ skel = {'skeleton': {'hash': 'hong-side-duet-v1', 'spine': '4.2.43', 'x': -500, 
                      'images': './', 'audio': ''},
         'bones': bones, 'slots': slots, 'skins': [{'name': 'default', 'attachments': skin}],
         'physics': physics, 'animations': anims}
+from side_moves_extra import add_moves
+add_moves(skel)          # 百裂腿、前踢、蹲下、受擊
 (OUT / 'hong_side.json').write_text(json.dumps(skel, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 print('bones', len(bones), 'slots', len(slots), 'pages', len(pages), 'anims', len(anims), 'json KB', (OUT / 'hong_side.json').stat().st_size // 1024)
