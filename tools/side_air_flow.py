@@ -55,6 +55,7 @@ def art(raw, views):
     im = clean(Image.open(raw / 'look_head.png')); b = box(im); parts['look'] = im.crop(b); at['look'] = b          # head turned 45 degrees to the viewer
     # handstand windmill: body without legs, two legs, and the black scribble the legs leave behind
     im = clean(Image.open(raw / 'hs_body.png')); b = box(im); parts['hs_body'] = im.crop(b); at['hs_body'] = b
+    for n in ('hs_front', 'hs_back'): im = clean(Image.open(raw / f'{n}_a.png')); b = box(im); parts[n] = im.crop(b); at[n] = b
     g = np.asarray(clean(Image.open(raw / 'hs_legs.png'))); xm = np.mgrid[0:g.shape[0], 0:g.shape[1]][1]
     for n, m in (('hs_leg_l', xm < 588), ('hs_leg_r', xm >= 588)): q = g.copy(); q[~m] = 0; im = Image.fromarray(q); b = box(im); parts[n] = im.crop(b); at[n] = b
     parts['hs_spin'] = Image.open(raw / 'fx_spin.png').resize((640, 640), Image.LANCZOS)
@@ -68,11 +69,11 @@ def art(raw, views):
     w, h = PELVIS[2:]; im = Image.new('L', (w * 2, h * 2), 0); d = ImageDraw.Draw(im); d.rounded_rectangle([44, 12, w * 2 - 44, h * 2 - 12], 156, fill=255); d.rectangle([48, 12, w * 2 - 52, 120], fill=255)
     m = np.asarray(im.resize((w, h), Image.LANCZOS), np.float32) / 255; y, x = np.mgrid[0:h, 0:w]; e = np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
     sh = (1.05 - .35 * np.abs(x - w * .55) / (w * .5) - .12 * y / h) * (.45 + .55 * np.clip((e - .5) * 2, 0, 1)); parts['so_pelvis'] = Image.fromarray(np.dstack([np.clip(np.array([33, 30, 39]) * sh[..., None], 0, 255), m * 255]).astype('uint8'))
-    page = Image.new('RGBA', (2048, 2048)); x = y = row = 0; txt = []
+    page = Image.new('RGBA', (2048, 4096)); x = y = row = 0; txt = []
     for n, im in sorted(parts.items(), key=lambda p: -p[1].height):
         if x + im.width > 2048: x, y, row = 0, y + row + 4, 0
         page.paste(im, (x, y)); txt += [n, f'bounds:{x},{y},{im.width},{im.height}']; x += im.width + 4; row = max(row, im.height)
-    h = y + row; page = page.crop((0, 0, 2048, h)); page.save(HERE / 'hong_side_air.png', optimize=True)
+    h = y + row; assert h <= 4096, h; page = page.crop((0, 0, 2048, h)); page.save(HERE / 'hong_side_air.png', optimize=True)
     (HERE / 'hong_side_air.json').write_text(json.dumps({'atlas': ['hong_side_air.png', f'size:2048,{h}', 'filter:Linear,Linear'] + txt, 'at': at}, ensure_ascii=False), encoding='utf-8')
     print('page', page.size, len(parts), 'parts')
 
@@ -288,9 +289,11 @@ def apply(skel):
             px, py = a + (c - a) * i / gx, b + (d - b) * j / gy; uv += [r(i / gx, 4), r(j / gy, 4)]; q = max(0, min(1, (py - 640) / 130)) ** 1.6 * max(0, min(1, (528 - px) / 26)); L = [('hs_body', hx_(px), hy_(py), 1 - q), ('hs_hair', r(hx_(px) - hx_(500)), r(hy_(py) - hy_(652)), q)]; L = [z for z in L if z[3] > .001]
             vt.append(len(L)); [vt.extend([idx[n], x_, y_, r(w, 4)]) for n, x_, y_, w in L]
             if i < gx and j < gy: q = j * (gx + 1) + i; tri += [q, q + 1, q + gx + 2, q, q + gx + 2, q + gx + 1]
-    att['hs_body'] = {'hs_body': {'type': 'mesh', 'uvs': uv, 'triangles': tri, 'vertices': vt, 'hull': 0, 'width': c - a, 'height': d - b}}; legs_('f'); discs('f')
+    att['hs_body'] = {'hs_body': {'type': 'mesh', 'uvs': uv, 'triangles': tri, 'vertices': vt, 'hull': 0, 'width': c - a, 'height': d - b}}
+    for n in ('hs_front', 'hs_back'): a, b, c, d = at[n]; att['hs_body'][n] = {'x': hx_((a + c) / 2), 'y': hy_((b + d) / 2), 'width': r((c - a) * S_), 'height': r((d - b) * S_)}
+    discs('f'); legs_('f')
 
-    DUR, T0, T1, SPIN, FPS = 1.5, .17, 1.16, 27, 60; g = {k: sample(A['battle_idle'], k, 'rotate')(0) for k in ('hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b', 'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b')}
+    DUR, T0, T1, SPIN, FPS = 1.5, .17, 1.16, 25.9, 60; g = {k: sample(A['battle_idle'], k, 'rotate')(0) for k in ('hip', 'chest', 'head', 'thigh_f', 'shin_f', 'foot_f', 'thigh_b', 'shin_b', 'foot_b', 'upper_f', 'fore_f', 'hand_f', 'upper_b', 'fore_b', 'hand_b')}
     sm = lambda a, b, t: (lambda u: u * u * (3 - 2 * u))(max(0, min(1, (t - a) / (b - a)))); UP = 535 * S_ - W['hip'][1]
     reach = dict(g, hip=-14, chest=-10, thigh_f=40, shin_f=-50, foot_f=16, thigh_b=6, shin_b=-24, foot_b=20, upper_f=110, fore_f=10, upper_b=118, fore_b=8)
     hand = dict(hip=172, chest=0, head=20, thigh_f=70, shin_f=2, foot_f=-32, thigh_b=-70, shin_b=-2, foot_b=-20, upper_f=172, fore_f=4, hand_f=0, upper_b=176, fore_b=4, hand_b=0)
@@ -317,11 +320,16 @@ def apply(skel):
     fine = [r(i / 60, 4) for i in range(N + 1)]; ts = [r(i / 30, 4) for i in range(round(DUR * 30) + 1)]
     slots_['flow'] = {'attachment': [{'time': 0, 'name': None}, {'time': .05, 'name': 'flow'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'flow'}, {'time': 1.46, 'name': None}], 'rgba': [{'time': t, 'color': hexa(min(1, up(t) * 8))} for t in fine]}
     # the spin itself: every leg copy is an affine squash of the drawn leg (x towards cos, tilted by sin), older copies fade
-    go = lambda t: sm(T0 - .02, .30, t) * (1 - sm(1.02, T1, t)); on_ = [t for t in fine if T0 <= t <= T1 + .001]; st = {'curve': 'stepped'}; deg = math.degrees; vis = lambda n: [{'time': 0, 'name': None}, {'time': T0, 'name': n}, {'time': T1, 'name': None}]
-    ch['hs_piv'] = {'rotate': [{'time': t, 'value': r(2.4 * math.sin(t * 13))} for t in on_]}; ch['hs_body'] = {'rotate': [{'time': t, 'value': r(1.2 * math.sin((t - T0) * SPIN * .5))} for t in on_]}
-    ch['hs_hair'] = {'rotate': [{'time': t, 'value': r(-go(t) * (12 + 9 * math.sin(t * 15)))} for t in on_]}; slots_['hs_body'] = {'attachment': vis('hs_body')}
+    yaw = lambda t: max(0, min(8 * math.pi, (t - T0) * SPIN)); go = lambda t: sm(T0 - .02, .30, t) * (1 - sm(1.02, T1, t)); on_ = [t for t in fine if T0 <= t <= T1 + .001]; st = {'curve': 'stepped'}; deg = math.degrees; vis = lambda n: [{'time': 0, 'name': None}, {'time': T0, 'name': n}, {'time': T1, 'name': None}]
+    ch['hs_piv'] = {'rotate': [{'time': t, 'value': r(2.4 * math.sin(t * 13))} for t in on_]}
+    # the body turns with the legs: side -> front -> other side (mirrored) -> back, squashed inside each quarter turn; four full turns end on the side view
+    view = lambda t: round(yaw(t) / (math.pi / 2)); ch['hs_body'] = {'scale': [{'time': t, 'x': r((-1 if view(t) % 4 == 2 else 1) * (1 - .3 * abs(math.sin(yaw(t) - view(t) * math.pi / 2))), 4), 'y': 1, **st} for t in on_]}; bv = [{'time': 0, 'name': None}]
+    for t in on_[:-1]:
+        v = ('hs_body', 'hs_front', 'hs_body', 'hs_back')[view(t) % 4]
+        if v != bv[-1]['name']: bv.append({'time': t, 'name': v})
+    ch['hs_hair'] = {'rotate': [{'time': t, 'value': r(-go(t) * (12 + 9 * math.sin(t * 15)))} for t in on_]}; slots_['hs_body'] = {'attachment': bv + [{'time': T1, 'name': None}]}
     for k in range(GH):
-        sc, sh = [], []; ang = lambda t: (t - T0) * SPIN - k * math.radians(17) * go(t)
+        sc, sh = [], []; ang = lambda t: yaw(t) - k * math.radians(17) * go(t)
         for t in on_:
             x_, y_ = math.cos(ang(t)), -.27 * math.sin(ang(t)); sc.append({'time': t, 'x': r(math.hypot(x_, y_), 4), 'y': r(1 - .12 * abs(math.sin(ang(t))), 4), **st}); sh.append({'time': t, 'x': r(deg(math.atan2(y_, x_))), 'y': 0, **st})
         ch[f'hs_l{k}'] = {'scale': sc, 'shear': sh}
@@ -333,8 +341,8 @@ def apply(skel):
                     if v != L[-1]['name']: L.append({'time': t, 'name': v})
                 slots_[f'{n}_{tag}{k}'] = {'attachment': L + [{'time': T1, 'name': None}], **({'rgba': [{'time': t, 'color': hexa((.34, .18)[k - 1] * go(t))} for t in on_]} if k else {})}
     for k, (rad, _, al) in enumerate(DISC):
-        ch[f'hs_s{k}'] = {'rotate': [{'time': t, 'value': r(-deg((t - T0) * SPIN - (1.08 - rad) * .9))} for t in on_], 'scale': [{'time': t, 'x': r(.7 + .3 * go(t), 3), 'y': r(.7 + .3 * go(t), 3)} for t in on_]}
-        for tag in 'bf': slots_[f'hs_c{tag}{k}'] = {'attachment': vis(f'hs_c{tag}{k}')}; slots_[f'hs_d{tag}{k}'] = {'attachment': vis('hs_spin'), 'rgba': [{'time': t, 'color': hexa(go(t) * al)} for t in on_]}
+        ch[f'hs_s{k}'] = {'rotate': [{'time': t, 'value': r(-deg(yaw(t) - (1.08 - rad) * .9))} for t in on_], 'scale': [{'time': t, 'x': r(.7 + .3 * go(t), 3), 'y': r(.7 + .3 * go(t), 3)} for t in on_]}
+        for tag in 'bf': slots_[f'hs_c{tag}{k}'] = {'attachment': vis(f'hs_c{tag}{k}')}; slots_[f'hs_d{tag}{k}'] = {'attachment': vis('hs_spin'), 'rgba': [{'time': t, 'color': hexa(go(t) * al * (.5 if tag == 'f' else 1))} for t in on_]}
     F, Bk = (.8, .6, .4, .2, .12, .1), (.6, .6, .6, .6, .5, .4)
     for i, (hh, ww) in enumerate(STACK):
         env = lambda t: sm(.1, .28, t) * (1 - sm(1.12, 1.34, t)); tick = [t for t in ts if .1 <= t <= 1.38]
