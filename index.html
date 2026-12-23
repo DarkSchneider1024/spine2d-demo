@@ -2,94 +2,139 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>紅 Spine 2D demo（2.5D 折紙轉頭）</title>
 <link rel="stylesheet" href="lib/spine-player.css">
 <script src="lib/spine-player.min.js"></script>
 <style>
-  html, body { margin: 0; height: 100%; width: 100%; overflow: hidden; background: #f7efe8; font-family: system-ui, "Noto Sans TC", sans-serif; color: #333; }
-  #wrap { display: flex; flex-direction: column; height: 100%; width: 100%; max-width: 100vw; }
-  header { padding: 10px 14px 4px; }
-  header h1 { font-size: 18px; margin: 0 0 6px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 6px; }
-  .bar button { border: 1px solid #c9b9ad; background: #fff; border-radius: 16px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
-  .bar button.on { background: #8c1c24; color: #fff; border-color: #8c1c24; }
-  #stage { flex: 1; min-height: 0; min-width: 0; width: 100%; position: relative; overflow: hidden; }
+  :root { --bg: #f7efe8; --ink: #33282a; --soft: #75666a; --red: #8c1c24; --line: #dccdc2; --panel: #fffaf6; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, "Noto Sans TC", sans-serif; color: var(--ink); }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #stage { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; touch-action: none; }
   #player, #fight { position: absolute; inset: 0; overflow: hidden; }
   #fight { visibility: hidden; }
   #stage.fighting #player { visibility: hidden; }
   #stage.fighting #fight { visibility: visible; }
   #stage .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
   #stage canvas { display: block; width: 100% !important; height: 100% !important; }
-  .bar .tag { font-size: 13px; color: #8c1c24; align-self: center; margin-right: 2px; }
-  footer { font-size: 12px; color: #777; padding: 4px 14px 10px; }
+  #name { position: absolute; left: 16px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; margin: 0; font-size: 22px; line-height: 1.2; pointer-events: none; }
+  #name small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); }
+
+  /* 手機：底部一排分頁，一次只看一組動作 */
+  #dock { background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  #tabs { display: flex; padding: 0 6px; }
+  #tabs button { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 15px; color: var(--soft); }
+  #tabs button.sel { color: var(--red); font-weight: 700; border-color: var(--red); }
+  #fold { flex: 0 0 44px !important; }
+  #fold svg { display: block; margin: auto; transition: transform .2s; }
+  #dock.closed #fold svg { transform: rotate(180deg); }
+  #dock.closed .group { display: none; }
+  .group h2 { display: none; }
+  .group { display: none; }
+  .group.sel { display: block; }
+  .bar { display: grid; grid-template-rows: repeat(2, 42px); grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 7px; padding: 10px 10px 12px; overflow-x: auto; scrollbar-width: none; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .bar button.on { background: var(--red); color: #fff; border-color: var(--red); }
+  @media (hover: hover) { .bar button:not(.on):hover { border-color: var(--red); color: var(--red); } }
+
+  /* 平板、桌機、手機橫放：按鈕移到右側，全部分組列出 */
+  @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
+    #wrap { flex-direction: row; }
+    #dock { flex: 0 0 clamp(250px, 32vw, 340px); box-sizing: border-box; border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; padding: 6px 18px 18px; }
+    #tabs { display: none; }
+    .group, .group.sel, #dock.closed .group { display: block; }
+    .group h2 { display: block; font-size: 14px; margin: 16px 0 8px; color: var(--red); }
+    .bar { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; overflow: visible; }
+    .bar button { height: 38px; padding: 0 10px; font-size: 14px; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <header>
-    <h1>紅（Spine 4.2・2.5D 折紙轉頭）</h1>
-    <div class="bar">
-      <button data-a="look" class="on">看滑鼠</button>
-      <button data-a="idle">待機</button>
-      <button data-a="head_turn">轉頭</button>
+  <div id="stage"><h1 id="name">紅<small>Spine 2D</small></h1><div id="player"></div><div id="fight"></div></div>
+  <nav id="dock" aria-label="動作選單">
+    <div id="tabs">
+      <button data-t="0" class="sel">動作</button>
+      <button data-t="1">表情</button>
+      <button data-t="2">說話</button>
+      <button data-t="3">移動</button>
+      <button data-t="4">踢技</button>
+      <button id="fold" aria-label="收起或展開按鈕"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg></button>
     </div>
-    <div class="bar" style="margin-top:6px">
-      <button data-a="wave">揮手</button>
-      <button data-a="nod">點頭</button>
-      <button data-a="shake">搖頭</button>
-      <button data-a="think">歪頭想想</button>
-      <button data-a="happy">開心</button>
-      <button data-a="happy_hop">開心跳</button>
-      <button data-a="angry">生氣</button>
-      <button data-a="surprise">嚇一跳</button>
-      <button data-a="look_around">東張西望</button>
-      <button data-a="rock">左右搖擺</button>
-      <button data-a="touch">觸碰</button>
-      <button data-a="blink">眨眼</button>
-      <button data-a="talk">說話</button>
-    </div>
-    <div class="bar" id="mouthbar" style="margin-top:6px">
-      <span class="tag">嘴型</span>
-      <button data-m="lipsync">對嘴</button>
-      <button data-m="say_A">あ</button>
-      <button data-m="say_I">い</button>
-      <button data-m="say_U">う</button>
-      <button data-m="say_E">え</button>
-      <button data-m="say_O">お</button>
-    </div>
-    <div class="bar" id="eyebar" style="margin-top:6px">
-      <span class="tag">眼睛</span>
-      <button data-e="big_eyes">眼睛變大</button>
-      <button data-e="jelly_eyes">果凍眼</button>
-      <button data-e="eyes_closed">閉眼</button>
-    </div>
-    <div class="bar" id="fightbar" style="margin-top:6px">
-      <span class="tag">打鬥</span>
-      <button data-f="battle_idle">戰鬥待機</button>
-      <button data-f="ready_stance">準備架勢</button>
-      <button data-f="look_camera">看鏡頭</button>
-      <button data-f="run">跑步</button>
-      <button data-f="dash">衝刺跑</button>
-      <button data-f="jump">跳躍</button>
-      <button data-f="jump_up">空中躍起</button>
-      <button data-f="crouch">蹲下</button>
-      <button data-f="hurt">受擊</button>
-      <button data-f="front_kick">前踢</button>
-      <button data-f="atk1_sweep">掃腿</button>
-      <button data-f="atk2_roundhouse">迴旋踢</button>
-      <button data-f="atk3_axe_launcher">上挑踢</button>
-      <button data-f="air_kick">空中踢</button>
-      <button data-f="skill_tenzan_kick">天殘腳</button>
-      <button data-f="skill_arashi_kick">嵐腳</button>
-      <button data-f="skill_windmill">風車</button>
-      <button data-f="skill_hyakuretsu">百裂腿</button>
-      <button data-f="skill_dodge">殘影閃避</button>
-      <button data-f="ultimate_crimson_kick">大招：緋紅迴旋踢</button>
-    </div>
-  </header>
-  <div id="stage"><div id="player"></div><div id="fight"></div></div>
-  <footer>點角色會有觸碰反應。看滑鼠模式下，臉和瀏海會跟著游標用折紙方式轉向。打鬥那排是紅的側面格鬥骨架，招式結束會回到戰鬥待機。</footer>
+    <section class="group sel">
+      <h2>動作</h2>
+      <div class="bar">
+        <button data-a="look" class="on">看著你</button>
+        <button data-a="idle">待機</button>
+        <button data-a="head_turn">轉頭</button>
+        <button data-a="wave">揮手</button>
+        <button data-a="nod">點頭</button>
+        <button data-a="shake">搖頭</button>
+        <button data-a="think">歪頭想想</button>
+        <button data-a="look_around">東張西望</button>
+        <button data-a="rock">左右搖擺</button>
+        <button data-a="happy_hop">開心跳</button>
+        <button data-a="touch">觸碰</button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>表情</h2>
+      <div class="bar">
+        <button data-a="happy">開心</button>
+        <button data-a="angry">生氣</button>
+        <button data-a="surprise">嚇一跳</button>
+        <button data-a="blink">眨眼</button>
+        <button data-e="big_eyes">眼睛變大</button>
+        <button data-e="jelly_eyes">果凍眼</button>
+        <button data-e="eyes_closed">閉眼</button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>說話</h2>
+      <div class="bar">
+        <button data-a="talk">說話</button>
+        <button data-m="lipsync">對嘴</button>
+        <button data-m="say_A">あ</button>
+        <button data-m="say_I">い</button>
+        <button data-m="say_U">う</button>
+        <button data-m="say_E">え</button>
+        <button data-m="say_O">お</button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>移動</h2>
+      <div class="bar">
+        <button data-f="battle_idle">戰鬥待機</button>
+        <button data-f="ready_stance">準備架勢</button>
+        <button data-f="look_camera">看鏡頭</button>
+        <button data-f="run">跑步</button>
+        <button data-f="dash">衝刺跑</button>
+        <button data-f="jump">跳躍</button>
+        <button data-f="jump_up">空中躍起</button>
+        <button data-f="crouch">蹲下</button>
+        <button data-f="hurt">受擊</button>
+        <button data-f="skill_dodge">殘影閃避</button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>踢技</h2>
+      <div class="bar">
+        <button data-f="front_kick">前踢</button>
+        <button data-f="atk1_sweep">掃腿</button>
+        <button data-f="atk2_roundhouse">迴旋踢</button>
+        <button data-f="atk3_axe_launcher">上挑踢</button>
+        <button data-f="air_kick">空中踢</button>
+        <button data-f="skill_tenzan_kick">天殘腳</button>
+        <button data-f="skill_arashi_kick">嵐腳</button>
+        <button data-f="skill_windmill">風車</button>
+        <button data-f="skill_hyakuretsu">百裂腿</button>
+        <button data-f="ultimate_crimson_kick">大招</button>
+      </div>
+    </section>
+  </nav>
 </div>
 <script>
 (async () => {
@@ -97,6 +142,21 @@
   const TURN = await (await fetch(BASE + 'hong.turn.json')).json();
   let mode = 'look', yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, touching = false;
   const el = document.getElementById('player');
+  // 鏡頭：每個動作只框它需要的範圍 [左, 右, 上]，腳底固定離畫面底 44px，所以人在任何螢幕都盡量大
+  const stage = document.getElementById('stage');
+  const FRONT = [-640, 640, 2340];
+  const NEAR = [-640, 620, 2200], KICK = [-700, 1330, 2200];
+  const SHOTS = {
+    wave: [-620, 980, 2340], happy: [-690, 690, 2340],
+    run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200],
+    front_kick: KICK, atk1_sweep: KICK, atk2_roundhouse: KICK, atk3_axe_launcher: [-700, 1280, 2430], air_kick: [-1250, 1380, 2600], skill_tenzan_kick: [-1250, 1310, 2740],
+    skill_arashi_kick: [-760, 1700, 2600], skill_windmill: [-1450, 1450, 2350], skill_hyakuretsu: [-760, 1590, 2430], ultimate_crimson_kick: [-1000, 1700, 3300]
+  };
+  function shot([l, r, top]) {
+    const W = stage.clientWidth || 1, H = stage.clientHeight || 1, floor = 44, k = Math.min(W / (r - l), (H - floor - 12) / top);
+    return { x: (l + r) / 2 - W / k / 2, y: -floor / k, width: W / k, height: H / k, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 };
+  }
+  function camera(p, box, anim) { Object.assign(p.config.viewport, shot(box)); p.setViewport(anim); }
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function aim(cx, cy) {
     const r = el.getBoundingClientRect();
@@ -113,7 +173,7 @@
     premultipliedAlpha: false,
     backgroundColor: '#f7efe8',
     showControls: false,
-    viewport: { x: -480, y: -40, width: 960, height: 2440, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+    viewport: shot(FRONT),
     success: p => { scheduleBlink(p); },
     updateWorldTransform: (p, delta) => {
       const sk = p.skeleton;
@@ -140,39 +200,45 @@
     }, 2200 + Math.random() * 3500);
   }
   const LOOPS = ['idle', 'head_turn'];
-  const stage = document.getElementById('stage');
-  function mark(a) { document.querySelectorAll('.bar button').forEach(b => b.classList.toggle('on', (b.dataset.a || b.dataset.f) === a)); }
+  const aimFront = a => camera(player, SHOTS[a] || FRONT, 'idle');
+  const buttons = document.querySelectorAll('.bar button');
+  function mark(a) { buttons.forEach(b => { const on = (b.dataset.a || b.dataset.f) === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  function flash(name, sec) {                            // 眼睛、嘴型是疊加的，播放期間亮一下就好
+    const b = [...buttons].find(b => (b.dataset.e || b.dataset.m) === name);
+    b.classList.add('on'); clearTimeout(b.timer); b.timer = setTimeout(() => b.classList.remove('on'), sec * 1000);
+  }
   function play(a) {
     stage.classList.remove('fighting');
     mark(a); mode = a; touching = false;
     if (!player.animationState) return;
     const st = player.animationState;
     st.setEmptyAnimation(1, 0);
+    aimFront(a);
     if (a === 'look') { st.setAnimation(0, 'idle', true); return; }
     const e = st.setAnimation(0, a, LOOPS.includes(a)); e.mixDuration = 0.25;
     if (!LOOPS.includes(a)) {
-      st.addAnimation(0, 'idle', true, 0).listener = { start: () => { if (mode === a) { mode = 'idle'; mark('idle'); } } };
+      st.addAnimation(0, 'idle', true, 0).listener = { start: () => { if (mode === a) { mode = 'idle'; mark('idle'); aimFront('idle'); } } };
     }
   }
-  document.querySelectorAll('.bar button[data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
+  document.querySelectorAll('.bar [data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
   // 眼睛表情：疊在第 2 軌，身體動作照常
   function playEyes(a) {
     if (stage.classList.contains('fighting')) play('idle');
     if (!player.animationState) return;
     const st = player.animationState;
-    const e = st.setAnimation(1, a, false); e.mixDuration = 0.15;
+    const e = st.setAnimation(1, a, false); e.mixDuration = 0.15; flash(a, e.animation.duration);
     st.addEmptyAnimation(1, 0.2, 0);
   }
-  document.querySelectorAll('.bar button[data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
+  document.querySelectorAll('.bar [data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
   // 嘴型：疊在第 3 軌，眼睛和身體動作照常
   function playMouth(a) {
     if (stage.classList.contains('fighting')) play('idle');
     if (!player.animationState) return;
     const st = player.animationState;
-    st.setAnimation(2, a, false).mixDuration = 0;
+    const e = st.setAnimation(2, a, false); e.mixDuration = 0; flash(a, e.animation.duration);
     st.addEmptyAnimation(2, 0, 0);
   }
-  document.querySelectorAll('.bar button[data-m]').forEach(b => b.onclick = () => playMouth(b.dataset.m));
+  document.querySelectorAll('.bar [data-m]').forEach(b => b.onclick = () => playMouth(b.dataset.m));
 
   // 打鬥：紅的側面格鬥骨架（側面_NB3 部件，全部用骨骼旋轉＋網格變形，招式之間混合 0.12 秒）
   const FIGHT_LOOPS = ['battle_idle', 'ready_stance', 'run', 'dash'];
@@ -183,19 +249,20 @@
     if (on) lookTimer = setTimeout(() => { if (mode === 'fight:battle_idle') st.setAnimation(1, 'look_camera', false).mixDuration = 0; }, 2000);
     else if (st.getCurrent(1)) st.setEmptyAnimation(1, 0.12);
   }
+  let framed = 'battle_idle';
+  function shoot(a) { framed = a; camera(fighter, SHOTS[a] || NEAR, a); }
   function fightPlay(a) {
     const st = fighter.animationState;
     look(a === 'battle_idle');
+    shoot(a);
     if (a === 'look_camera') { st.setAnimation(0, 'battle_idle', true); st.setAnimation(1, a, false).mixDuration = 0; return; }
     st.setAnimation(0, a, FIGHT_LOOPS.includes(a));
     if (!FIGHT_LOOPS.includes(a)) {
-      st.addAnimation(0, 'battle_idle', true, 0).listener = { start: () => { if (mode === 'fight:' + a) { mode = 'fight:battle_idle'; mark('battle_idle'); look(true); } } };
+      st.addAnimation(0, 'battle_idle', true, 0).listener = { start: () => { if (mode === 'fight:' + a) { mode = 'fight:battle_idle'; mark('battle_idle'); look(true); shoot('battle_idle'); } } };
     }
   }
-  function fight(a) {
-    stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
+  function loadFighter() {
     if (!fighter) {
-      pending = a;
       fighter = new spine.SpinePlayer(document.getElementById('fight'), {
         jsonUrl: 'assets/hong_side/hong_side.json',
         atlasUrl: 'assets/hong_side/hong_side.atlas',
@@ -204,14 +271,30 @@
         defaultMix: 0.12,
         backgroundColor: '#f7efe8',
         showControls: false,
-        viewport: { x: -1300, y: -250, width: 2700, height: 3200, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+        viewport: shot(NEAR),
         success: () => { fightReady = true; if (pending) fightPlay(pending); pending = null; }
       });
-      return;
     }
+  }
+  function fight(a) {
+    stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
+    loadFighter();
     if (fightReady) fightPlay(a); else pending = a;
   }
-  document.querySelectorAll('.bar button[data-f]').forEach(b => b.onclick = () => fight(b.dataset.f));
+  document.querySelectorAll('.bar [data-f]').forEach(b => b.onclick = () => fight(b.dataset.f));
+
+  // 分頁：手機一次顯示一組；打開「移動」「踢技」時先把側面骨架載好
+  const dock = document.getElementById('dock'), tabs = document.querySelectorAll('#tabs [data-t]'), groups = document.querySelectorAll('.group');
+  tabs.forEach((t, i) => t.onclick = () => {
+    dock.classList.remove('closed');
+    tabs.forEach((x, j) => x.classList.toggle('sel', i === j)); groups.forEach((g, j) => g.classList.toggle('sel', i === j));
+    if (i >= 3) loadFighter();
+  });
+  document.getElementById('fold').onclick = () => dock.classList.toggle('closed');
+  new ResizeObserver(() => {
+    if (player.skeleton) aimFront(mode);
+    if (fightReady) shoot(framed);
+  }).observe(stage);
 
   el.addEventListener('click', () => {
     if (!player.animationState) return;
