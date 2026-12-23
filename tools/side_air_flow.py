@@ -13,6 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent / 'assets/hong_side'
 r = lambda v, n=2: round(float(v), n)
 FRAMES, RING = 12, (508, 150)
+FLOW_FIT = (.50, .70)                                          # 飄髮縮到和垂下的後髮一樣長（到屁股，使用者 2026-12-23）：長度、寬度
 FLOW_BOX, STEP, NB = (-692, 153, 1711, 1117), 225, 6            # flow art in the side drawing's pixel space
 SHORT_H, LONG_H, PELVIS = 300, 390, (790, 975, 260, 178)
 STACK = [(.02, .52), (.14, .68), (.28, .85), (.43, 1.02), (.62, 1.2), (.90, 1.34)]          # whirlwind rings: height, width
@@ -113,7 +114,7 @@ def apply(skel):
     # ---- bones, slots, meshes ----
     hx, hy = W['head']; fx, fy = X(740), Y(470); add = [{'name': 'fl_root', 'parent': 'head', 'x': r(fx - hx), 'y': r(fy - hy)}]; prev = ('fl_root', fx, fy); pos = [(fx, fy)]
     for i in range(1, NB + 1):
-        bx, by = X(740 - i * STEP), Y(470 + 150 + 20 * i); add.append({'name': f'fl_{i}', 'parent': prev[0], 'x': r(bx - prev[1]), 'y': r(by - prev[2])}); prev = (f'fl_{i}', bx, by); pos.append((bx, by))
+        bx, by = X(740 - i * STEP * FLOW_FIT[0]), Y(470 + (150 + 20 * i) * FLOW_FIT[1]); add.append({'name': f'fl_{i}', 'parent': prev[0], 'x': r(bx - prev[1]), 'y': r(by - prev[2])}); prev = (f'fl_{i}', bx, by); pos.append((bx, by))
     for i, _ in enumerate(STACK): add.append({'name': f'wr_{i}', 'parent': 'root', 'x': 0, 'y': 0})
     sx, sy = X(916) - W['hip'][0], Y(1010) - W['hip'][1]; add += [{'name': 'sq_c', 'parent': 'hip', 'x': r(sx), 'y': r(sy)}] + [{'name': f'sq_{i}', 'parent': 'sq_c', 'rotation': a} for i, a in enumerate(FAN)]
     skel['bones'] += add; idx = {b['name']: i for i, b in enumerate(skel['bones'])}; names = ['fl_root'] + [f'fl_{i}' for i in range(1, NB + 1)]
@@ -122,7 +123,8 @@ def apply(skel):
         for i in range(nx + 1):
             px, py = x0 + w * i / nx, y0 + h * j / ny; uv += [r(i / nx, 4), r(j / ny, 4)]; t = min(NB - .001, max(0, (740 - px) / STEP)); a = int(t); f = t - a; f = f * f * (3 - 2 * f); L = [(a, 1 - f), (a + 1, f)]
             L = [(q, u) for q, u in L if u > .001]; vt.append(len(L))
-            for q, u in L: vt += [idx[names[q]], r(X(px) - pos[q][0]), r(Y(py) - pos[q][1]), r(u, 4)]
+            qx, qy = 740 + (px - 740) * (FLOW_FIT[0] if px < 740 else 1), 470 + (py - 470) * (1 + (FLOW_FIT[1] - 1) * min(1, max(0, (900 - px) / 500)))
+            for q, u in L: vt += [idx[names[q]], r(X(qx) - pos[q][0]), r(Y(qy) - pos[q][1]), r(u, 4)]
             if i < nx and j < ny: q = j * (nx + 1) + i; tri += [q, q + 1, q + nx + 2, q, q + nx + 2, q + nx + 1]
     border = [*range(nx + 1), *[j * (nx + 1) + nx for j in range(1, ny + 1)], *[ny * (nx + 1) + i for i in range(nx - 1, -1, -1)], *[j * (nx + 1) for j in range(ny - 1, 0, -1)]]
     # hull vertices must come first in the list
@@ -228,6 +230,7 @@ def apply(skel):
         an = A[name]; hy = sample(an, 'hip', 'translate', 'y'); dur = max(k.get('time', 0) for k in an['bones']['hip']['translate']); N = round(dur * 60)
         fly = [hy(dur * i / N) > 60 for i in range(N + 1)]; u, up_ = 0, []
         for f in fly: u = min(1, u + .2) if f else max(0, u - .14); up_.append(u)
+        up_ = [min(v, (N - i) / 14) for i, v in enumerate(up_)]          # 動作結束前一定換回垂髮，接下一個動作時才不會閃一下
         up = lambda t, U=up_, d=dur, n=N: U[min(n, round(t / d * n))]
         for b in names: an['bones'].pop(b, None)
         hair(an, dur, up); s = an['slots']; view = [(0, '')]; seen = {v: [(k['time'], k['name']) for k in s.get(f'{v}_head', {}).get('attachment', [])] for v in ('bk', 'qb', 'sf')}
@@ -309,7 +312,7 @@ def apply(skel):
         for b, a in q.items(): ch[b]['rotate'].append({'time': r(t, 4), 'value': r(a)})
         ch['hip']['translate'].append({'time': r(t, 4), 'x': 0, 'y': r(y)})
     slots_ = {}; swap = lambda n, only=(0, 9): [k for k in ([{'time': 0, 'name': n if only[0] == 0 else None}] + ([{'time': only[0], 'name': n}] if only[0] else []) + [{'time': T0, 'name': None}, {'time': T1, 'name': n}] + ([{'time': only[1], 'name': None}] if only[1] < 9 else []))]
-    for s in ('neck_fill', 'arm_b_upper', 'arm_b_hand', 'arm_b_fore', 'torso', 'arm_f_upper', 'arm_f_hand', 'arm_f_fore', 'head', 'leg_f', 'leg_b', 'so_pelvis'): slots_[s] = {'attachment': swap(s)}
+    for s in ('neck', 'arm_b_upper', 'arm_b_hand', 'arm_b_fore', 'torso', 'arm_f_upper', 'arm_f_hand', 'arm_f_fore', 'head', 'leg_f', 'leg_b', 'so_pelvis'): slots_[s] = {'attachment': swap(s)}
     slots_['hair_back'] = {'attachment': [{'time': 0, 'name': 'hair_back'}, {'time': .08, 'name': None}, {'time': 1.40, 'name': 'hair_back'}]}
     o_, c_ = .10, 1.24; slots_['skirt'] = {'attachment': [{'time': 0, 'name': 'skirt'}, {'time': o_, 'name': 'sp_front'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'sp_front'}, {'time': c_, 'name': 'skirt'}]}
     slots_['sp_back'] = {'attachment': [{'time': 0, 'name': None}, {'time': o_, 'name': 'sp_back'}, {'time': T0, 'name': None}, {'time': T1, 'name': 'sp_back'}, {'time': c_, 'name': None}]}

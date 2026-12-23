@@ -81,13 +81,13 @@ sf_skirt
 bounds:488,1389,472,319
 arm_b_fore
 bounds:962,1389,239,314
-neck_fill
+neck
 bounds:1203,1389,255,275
 arm_b_hand
 bounds:1460,1389,161,210
 
 hong_side_air.png
-size:2048,3059
+size:2048,3193
 filter:Linear,Linear
 hs_spin
 bounds:0,0,640,640
@@ -173,3 +173,5 @@ ring_b11
 bounds:512,2909,508,150
 hs_leg_r
 bounds:1024,2909,475,141
+qb_neck
+bounds:0,3063,109,130

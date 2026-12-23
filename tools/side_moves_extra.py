@@ -19,6 +19,25 @@ ease = {'io': lambda u: u * u * (3 - 2 * u), 'out': lambda u: 1 - (1 - u) ** 3, 
 rot = lambda a, v: (v[0] * math.cos(math.radians(a)) - v[1] * math.sin(math.radians(a)), v[0] * math.sin(math.radians(a)) + v[1] * math.cos(math.radians(a)))
 
 
+def flat_idle(skel, dur=2.4, near=70, far=-96, sink=-11, breath=4, tilt=19.5, high=98):
+    """戰鬥待機：兩腳平踩在同一條地面線上，只有上半身呼吸。
+    near / far: 腳踝相對髖關節的前後位置；tilt: 後腳鞋底在原圖裡踮起的角度，轉平後腳踝離地 high"""
+    B = {b['name']: (b.get('x', 0), b.get('y', 0)) for b in skel['bones']}; n = 48
+    out = {f'{p}_{s}': [] for p in ('thigh', 'shin', 'foot') for s in 'fb'}; hip = []
+    for i in range(n + 1):
+        t = r(dur * i / n, 4); hy = sink - breath * math.sin(2 * math.pi * i / n); hip.append({'time': t, 'x': 0, 'y': r(hy)})
+        for s, dx, flat, h in (('f', near, 0, sum(B[k][1] for k in ('hip', 'thigh_f', 'shin_f', 'foot_f'))), ('b', far, tilt, high)):
+            v1, v2 = B[f'shin_{s}'], B[f'foot_{s}']; l1, l2 = math.hypot(*v1), math.hypot(*v2); ty = h - (B['hip'][1] + hy + B[f'thigh_{s}'][1])
+            d = min(math.hypot(dx, ty), (l1 + l2) * .9995); up = math.degrees(math.atan2(ty, dx)) + math.degrees(math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))
+            low = math.degrees(math.atan2(ty - l1 * math.sin(math.radians(up)), dx - l1 * math.cos(math.radians(up)))); wrap = lambda a: (a + 180) % 360 - 180
+            th = wrap(up - math.degrees(math.atan2(v1[1], v1[0]))); sh = wrap(low - math.degrees(math.atan2(v2[1], v2[0])) - th)
+            for p, v in (('thigh', th), ('shin', sh), ('foot', wrap(flat - th - sh))): out[f'{p}_{s}'].append({'time': t, 'value': r(v)})
+    for name in ('battle_idle', 'idle'):
+        an = skel['animations'][name]['bones']
+        for k, v in out.items(): an[k] = {'rotate': copy.deepcopy(v)}
+        an['hip']['translate'] = copy.deepcopy(hip); an['skirt_f'] = {'rotate': [{'time': 0, 'value': 0}]}; an['skirt_b'] = {'rotate': [{'time': 0, 'value': 0}]}
+
+
 def add_moves(skel):
     B = {b['name']: (b.get('x', 0), b.get('y', 0)) for b in skel['bones']}
     base = skel['animations']['battle_idle']
@@ -120,6 +139,7 @@ def add_moves(skel):
     A['hurt'] = build(.6, [(0, {}, 0, -40, 'io'), (.07, dict(hip=10, chest=24, head=-6, upper_f=20, fore_f=62, upper_b=62, fore_b=50), -120, -70, 'out'),
                            (.20, dict(hip=5, chest=12, head=-8, upper_f=36, fore_f=74, upper_b=52, fore_b=62), -135, -90, 'io'),
                            (.38, dict(hip=-3, chest=-12, head=4, upper_f=60, fore_f=86), -60, -80, 'io'), (.6, {}, 0, -40, 'io')], [('f', 0), ('b', 0)])
+    flat_idle(skel)
     return ['skill_hyakuretsu', 'front_kick', 'crouch', 'hurt']
 
 
