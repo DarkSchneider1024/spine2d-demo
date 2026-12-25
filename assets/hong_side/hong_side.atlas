@@ -175,3 +175,9 @@ hs_leg_r
 bounds:1024,2909,475,141
 qb_neck
 bounds:0,3063,109,130
+
+hong_side_skirt.png
+size:1350,750
+filter:Linear,Linear
+skirt_sheet
+bounds:0,0,1350,750

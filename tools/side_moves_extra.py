@@ -139,8 +139,14 @@ def add_moves(skel):
     A['hurt'] = build(.6, [(0, {}, 0, -40, 'io'), (.07, dict(hip=10, chest=24, head=-6, upper_f=20, fore_f=62, upper_b=62, fore_b=50), -120, -70, 'out'),
                            (.20, dict(hip=5, chest=12, head=-8, upper_f=36, fore_f=74, upper_b=52, fore_b=62), -135, -90, 'io'),
                            (.38, dict(hip=-3, chest=-12, head=4, upper_f=60, fore_f=86), -60, -80, 'io'), (.6, {}, 0, -40, 'io')], [('f', 0), ('b', 0)])
+    # ---- 提膝格擋（泰拳 check）：前腳提膝、小腿直立擋下踢擊，雙手護頭；0.15 秒接招時震一下 ----
+    ck = dict(hip=4, chest=2, head=-4, thigh_f=99, shin_f=-107, foot_f=12, upper_f=52, fore_f=112, hand_f=-6, upper_b=44, fore_b=112, hand_b=-6)
+    A['leg_check'] = build(.62, [(0, {}, 0, -40, 'io'), (.10, ck, -70, -24, 'out'), (.15, dict(ck, thigh_f=97), -70, -26, 'io'),
+                                 (.20, dict(ck, hip=9, chest=9, head=-9, thigh_f=103, shin_f=-121), -112, -40, 'out'), (.30, dict(ck, hip=5, chest=3), -88, -28, 'io'),
+                                 (.42, ck, -80, -26, 'io'), (.52, dict(thigh_f=56, shin_f=-66, foot_f=6), -36, -42, 'io'), (.62, {}, 0, -40, 'io')],
+                           [('b', 0)], None, None, [(0, 0), (.10, 10), (.20, 16), (.42, 10), (.62, 0)])
     flat_idle(skel)
-    return ['skill_hyakuretsu', 'front_kick', 'crouch', 'hurt']
+    return ['skill_hyakuretsu', 'front_kick', 'crouch', 'hurt', 'leg_check']
 
 
 if __name__ == '__main__':

@@ -111,6 +111,9 @@
 - 2026-12-23 `look_camera`（`side_air_flow.py`）：頭轉 45 度看鏡頭，疊在待機上播（track 1），播完停住，五官與後髮一起跟著轉；示範頁在戰鬥待機 2 秒後自動播。待機加上呼吸（`chest` 微微升降）。跑步步幅縮小（`build_hong_side.py`）。
 - 2026-12-22 新增 4 個動作（`tools/side_moves_extra.py`，只加動畫，圖檔和原有動作沒動）：**百裂腿** `skill_hyakuretsu`（抬膝後小腿連彈 14 下、高低交錯，最後一記高踢收尾）、**前踢** `front_kick`、**蹲下** `crouch`、**受擊** `hurt`。只用腳攻擊；站地的腳用雙骨 IK 釘住，不會滑動或浮起。`build_hong_side.py` 重建時會自動帶上；也可以單獨執行 `python3 tools/side_moves_extra.py`。
 
+- 2026-12-25 **裙子改差分**（`tools/side_skirt.mjs`，貼圖 `hong_side_skirt.png`，網格 `tools/side_skirt_parts.json`）：三片裙子（自然、抬腿約 45 度、抬腿約 100 度）依大腿角度自動換片，每片綁在 `hip`／`thigh_f`／`thigh_b`，換片之間裙襬仍跟著大腿動，始終蓋住大腿。取代先前的前後兩層裙、扇形骨裙襬和黑色安全褲；裙底的大腿根改成深色。風車一字馬專用裙沒有改。需要 node，不用裝套件，`build_hong_side.py` 重建時會自動帶上（大腿根的深色是直接改在 `hong_side.png`，從部件重建時要再補一次）。
+- 2026-12-25 **提膝格擋** `leg_check`（`tools/side_moves_extra.py`）：0.62 秒，前腳提膝、小腿直立擋下踢擊，雙手護頭，接招時身體震一下。
+
 驗收與近似（詳見 `tools/side_qa.py`、`tools/prep_side.py`）：
 
 - 8 個部件疊回答案圖幾乎完全吻合（平均色差約 7/255，沒有缺洞）。

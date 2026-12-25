@@ -117,6 +117,7 @@
         <button data-f="crouch">蹲下</button>
         <button data-f="hurt">受擊</button>
         <button data-f="skill_dodge">殘影閃避</button>
+        <button data-f="leg_check">提膝格擋</button>
       </div>
     </section>
     <section class="group">
@@ -148,7 +149,7 @@
   const NEAR = [-640, 620, 2200], KICK = [-700, 1330, 2200];
   const SHOTS = {
     wave: [-620, 980, 2340], happy: [-690, 690, 2340],
-    run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200],
+    run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200], leg_check: [-820, 760, 2200],
     front_kick: KICK, atk1_sweep: KICK, atk2_roundhouse: KICK, atk3_axe_launcher: [-700, 1280, 2430], air_kick: [-1250, 1380, 2600], skill_tenzan_kick: [-1250, 1310, 2740],
     skill_arashi_kick: [-760, 1700, 2600], skill_windmill: [-1450, 1450, 2350], skill_hyakuretsu: [-760, 1590, 2430], ultimate_crimson_kick: [-1000, 1700, 3300]
   };

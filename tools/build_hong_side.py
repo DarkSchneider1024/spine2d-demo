@@ -539,4 +539,6 @@ add_moves(skel)          # 百裂腿、前踢、蹲下、受擊
 import side_air_flow
 side_air_flow.apply(skel); side_air_flow.patch_atlas(OUT / 'hong_side.atlas')          # 飄髮、風車
 (OUT / 'hong_side.json').write_text(json.dumps(skel, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+import subprocess
+subprocess.run(['node', str(Path(__file__).with_name('side_skirt.mjs')), str(OUT)], check=True)          # 裙子差分
 print('bones', len(bones), 'slots', len(slots), 'pages', len(pages), 'anims', len(anims), 'json KB', (OUT / 'hong_side.json').stat().st_size // 1024)

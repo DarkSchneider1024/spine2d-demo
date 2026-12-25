@@ -17,7 +17,7 @@ FLOW_FIT = (.50, .70)                                          # 飄髮縮到和
 FLOW_BOX, STEP, NB = (-692, 153, 1711, 1117), 225, 6            # flow art in the side drawing's pixel space
 SHORT_H, LONG_H, PELVIS = 300, 390, (790, 975, 260, 178)
 STACK = [(.02, .52), (.14, .68), (.28, .85), (.43, 1.02), (.62, 1.2), (.90, 1.34)]          # whirlwind rings: height, width
-KICKS = ('atk1_sweep', 'atk2_roundhouse', 'atk3_axe_launcher', 'air_kick', 'skill_tenzan_kick', 'skill_arashi_kick', 'ultimate_crimson_kick', 'skill_hyakuretsu', 'front_kick')
+KICKS = ('atk1_sweep', 'atk2_roundhouse', 'atk3_axe_launcher', 'air_kick', 'skill_tenzan_kick', 'skill_arashi_kick', 'ultimate_crimson_kick', 'skill_hyakuretsu', 'front_kick', 'leg_check')
 FAN = [-90, -60, -30, 0, 30, 60, 90]                           # split skirt: one bone per pleat group, turned with the legs
 AIR = {'jump': 1, 'jump_up': 1, 'air_kick': 1, 'skill_tenzan_kick': 1, 'ultimate_crimson_kick': 1}
 
