@@ -15,10 +15,41 @@ if c=='kf':
     t[...,3]*=np.where((xx<790)|(xx>905),1-ss((yy-1150)/60),1)
     blk=(t[...,:3].max(-1)<95)&(xx>740)&(xx<925)&(yy>1060); blk=nd.binary_dilation(blk,iterations=2); el=1-ss((((xx-830)/105)**2+((yy-1040)/95)**2-0.85)/.3); t[...,3]*=np.where(blk&(yy>1060),el,1)
     dk=nd.binary_dilation((t[...,0]-t[...,1]<75)&(yy>940),iterations=3); t[...,3]*=np.where(dk&(xx<850),1-ss((yy-945)/25)*(1-ss((xx-812)/36)),1)
+    # 拿掉短褲：髖側補成大腿的膚色，骨盆前側那塊拿掉（由旗袍前後片遮住）
+    def bare(g):
+        g=g.copy(); prof=g[1290:1312]; X0=[];X1=[]
+        for q in prof: r=np.nonzero(q[:,3]>128)[0]; X0.append(r[0]);X1.append(r[-1])
+        px0,px1=int(np.median(X0)),int(np.median(X1)); pr=prof.mean(0); ys=np.arange(925,1300); xl=[];xr=[]
+        for y in ys:
+            r=np.nonzero(g[y,:,3]>128)[0]
+            if not len(r): xl.append(np.nan);xr.append(np.nan);continue
+            xl.append(max(r[0],722+max(0,1130-y)*.10));xr.append(r[-1])
+        ok=~np.isnan(xl); ys=ys[ok];xl=nd.gaussian_filter1d(np.array(xl)[ok],10,mode='nearest');xr=nd.gaussian_filter1d(np.array(xr)[ok],14,mode='nearest'); out=g.copy(); xs=np.arange(W,dtype=np.float32); mid=(px0+px1)/2
+        for y,l,q in zip(ys,xl,xr):
+            u=np.where(xs<(l+q)/2,np.minimum(px0+(xs-l),mid),np.maximum(px1-(q-xs),mid)); wv=min(1,max(0,(1300-y)/30)); row=np.stack([np.interp(u,xs,pr[:,k]) for k in range(4)],1); out[y]=g[y]*(1-wv)+row*wv
+        top=ys[0]; out[:top]=0; hw=np.clip((yy-(top+0))/1.0,0,1); cy=top+95; rr=((xx-(xl[95]+xr[95])/2)/((xr[95]-xl[95])/2+1))**2+(np.minimum(0,yy-cy)/95)**2; out[...,3]*=np.where(yy<cy,1-ss((rr-.95)/.07),1); return out
+    X=lambda p:[((x+120)/1.125,(y+750)/1.125) for x,y in p]
+    hole=poly([((x+620)/1.125,(y+750)/1.125) for x,y in [(134,228),(238,216),(250,262),(262,300),(276,350),(286,410),(296,520),(104,520),(110,470),(124,330)]],soft=1.2); t[...,3]*=1-hole
+    I2=poly([((x+620)/1.125,(y+750)/1.125) for x,y in [(131,170),(243,170),(251,262),(262,300),(110,300),(124,250)]],soft=.6); t[...,3]*=1-I2*np.clip((yy-950)/2,0,1)
+    st=Image.new('RGBA',(W*2,H*2),(0,0,0,0)); dr=ImageDraw.Draw(st)
+    for p,q in (((128,255),(250,199)),((129,212),(252,248))):
+        a0,b0=[(2*(x+620),2*(y+750)) for x,y in(p,q)]; dr.line([a0,b0],fill=(22,16,18,255),width=24); dr.line([a0,b0],fill=(58,52,54,255),width=16)
+    st=np.asarray(st.resize((W,H),Image.LANCZOS)).astype(np.float32); trim=(L('torso')[...,3]>200)&(hole<.5)&(yy>940)&(I2<.5); ka=st[...,3:]/255*(~trim)[...,None]; na=ka+t[...,3:]/255*(1-ka); t=np.dstack([(st[...,:3]*ka+t[...,:3]*t[...,3:]/255*(1-ka))/np.maximum(na,1e-3),na*255])
+    LG=bare(L('leg')); sb=L('skirt_b')
+    sk_=np.median(LG[1150:1250,780:840,:3].reshape(-1,3),0); band=poly([((x+620)/1.125,(y+750)/1.125) for x,y in [(118,184),(252,184),(250,247),(190,231),(128,253)]],soft=.8)*(~((L('torso')[...,3]>200)&(I2<.02)&(yy>940)))   # 綁帶後面整塊補成不透明膚色，下緣藏在最後一條綁帶底下
+    ta=t[...,3:]/255; ba=band[...,None]; na=ta+ba*(1-ta); t=np.dstack([(t[...,:3]*ta+sk_*ba*(1-ta))/np.maximum(na,1e-3),na*255])
     f=L('skirt_f'); f[...,3]*=np.where(yy<830,ss((yy-745)/70),1)
     lining=(f[...,0]<150)&(f[...,0]-f[...,1]>25)&(xx>722)&(yy>1330); lining=nd.binary_opening(lining,iterations=2)
-    O=dict(hair=L('hair'),skirt_b=L('skirt_b'),leg=L('leg'),torso=t,skirt_f=f,head=L('head'),arm=L('arm'),arm_fist=L('arm_fist'),arm_palm=L('arm_palm'))
-    order=['hair','skirt_b','leg_b','leg','head','torso','skirt_f','arm']; off=(-27,-36)
+    O=dict(hair=L('hair'),skirt_b=L('skirt_b'),leg=LG,torso=t,skirt_f=f,head=L('head'),arm=L('arm'),arm_fist=L('arm_fist'),arm_palm=L('arm_palm'))
+    ns=sb.copy(); py=[930,1050,1210,1450,1800,2200]; px=[1728-600-2*(v-960) for v in(1090,1078,1056,1046,1040,1038)]; ed=[]; ys=np.arange(930,1900)
+    for y in ys:
+        c0=int(np.interp(y,py,px)); q=sb[y,c0-45:c0+45]; r=np.nonzero((q[:,3]>128)&(q[:,:3].max(-1)<88)&(q[:,0]-q[:,1]<26))[0]; ed.append(c0-45+r[0] if len(r) else np.nan)
+    ed=np.array(ed,float); k_=~np.isnan(ed); ed=np.interp(ys,ys[k_],ed[k_]); ed=nd.gaussian_filter1d(nd.median_filter(ed,61,mode='nearest'),12,mode='nearest'); print('滾邊',ed[::160].round())
+    lim=np.interp(yy[:,0],ys,ed)[:,None]; ns[...,3]*=np.clip(xx-lim+1.5,0,1)
+    ns[...,3]*=ss((yy-950)/40); O['skirt_n']=ns
+    ref_=LG[1150:1250,780:840,:3].reshape(-1,3); fa=poly([((x+620)/1.125,(y+750)/1.125) for x,y in [(118,196),(252,196),(268,300),(262,345),(112,345)]],soft=3)   # 綁帶後面的膚色底
+    O['hipfill']=np.dstack([np.broadcast_to(np.median(ref_,0),(H,W,3)),fa*255]).astype(np.float32)
+    order=['hair','skirt_b','leg_b','hipfill','leg','head','torso','skirt_n','skirt_f','arm']; off=(-27,-36)
 else:
     t=L('torso'); t[...,3]*=ss((yy-470)/40)                                        # no second neck behind the head
     h=L('head'); h[...,3]*=np.where((yy>500)&(xx>520),1-ss((yy-515)/45),1)
