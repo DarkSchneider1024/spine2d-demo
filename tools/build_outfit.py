@@ -8,10 +8,11 @@ CX=WD-(815 if c=='kf' else 590)
 def W(x,y): return x-CX, FOOT-y
 ss=lambda t:float(np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))); r=lambda v,n=2:round(float(v),n)
 F=lambda x,y:(WD-x,y)
+FP=dict(kn=1560,y0=1160,tp=20,lo=.08,ks=110,ls=.3,dp=0,db=40,out=16,kb=45,cr=90,eu=80,ef=130); FP['in']=65; FP.update(json.loads(os.environ.get('PP','{}')))   # 前片：轉軸、彎折高度、膝下垂角度
 if c=='kf':
     J=dict(hip=F(805,1000),chest=F(795,850),head=F(830,440),thigh=F(815,1035),shin=F(832,1552),foot=F(866,1975),upper=F(866,565),fore=F(880,842),hand=F(836,1085),
            hair=[F(890,200),F(960,470),F(1000,620),F(1040,770),F(1060,920)],
-           skf=[F(735,900),F(715,1250),F(700,1560)],skb=[F(930,980),F(960,1300),F(985,1580)]); OFF=(27,36)
+           skf=[(float(np.interp(y,[1000,1100,1250,1450,1600,1800],[1014,1016,1022,1032,1037,1041])),y) for y in range(1000,1800,100)],skb=[F(850,1035),F(950,1330),F(985,1580)]); OFF=(27,36)
 else:
     J=dict(hip=F(550,1000),chest=F(530,850),head=F(600,500),thigh=F(575,1060),shin=F(566,1560),foot=F(622,1975),upper=F(640,585),fore=F(652,880),hand=F(658,1115),
            hair=[F(720,170),F(780,400),F(820,600),F(860,780),F(880,980)],
@@ -85,11 +86,23 @@ def torso_kf(x,y):   # the panels under the waist ride with the skirt layers the
     if y<=880: return torso(x,y)
     k=ss((y-880)/70); fr=ss((x-918)/40); bk=1-ss((x-800)/40); sf=[(b,w*fr) for b,w in skf(x,y)]; sb=[(b,w*bk) for b,w in skb(x,y)]
     return [(b,w*(1-k)) for b,w in torso(x,y)]+[(b,w*k) for b,w in sf+sb+[('hip',1-fr-bk)]]
+def skf_t(x,y):      # 胸腹段跟軀幹同權重，兩層才不會錯開
+    if y<=880: return torso(x,y)
+    k=ss((y-880)/70); return [(b,w*(1-k)) for b,w in torso(x,y)]+[(b,w*k) for b,w in skf(x,y)]
 arms=['arm']+(['arm_fist','arm_palm'] if c=='kf' else ['arm_cast'])
 hb=[f'hair_{i}' for i in range(4)]
 if c=='kf':
     hairw=chain(['head']+hb[1:],J['hair'][:4])
-    skb=chain(['skb_0','skb_1','skb_2'],J['skb']); skf=lambda x,y:([('hip',1-ss((y-760)/160)),('skf_0',ss((y-760)/160))] if y<920 else chain(['skf_0','skf_1','skf_2'],J['skf'])(x,y))
+    # 前後片和大腿同一個轉軸、同一段髖部漸變，布才會貼著腿（2026-12-26 依 NB3 答案圖修正）
+    SY=[q[1] for q in J['skf']]
+    def skf(x,y):      # 八節布鏈：相鄰兩節平均分配，彎折才圓順
+        u=(y-SY[0])/100-.5
+        if u<=-1: return [('hip',1)]
+        n=len(SY)-1; i=math.floor(u); f=u-i
+        if i<0: return [('hip',1-f),('skf_0',f)]
+        return [(f'skf_{min(i,n)}',1-f),(f'skf_{min(i+1,n)}',f)] if i<n else [(f'skf_{n}',1)]
+    def skb(x,y):
+        k=ss((y-965)/200); a=ss((y-1200)/200); b=ss((y-1450)/220); return [('hip',1-k),('skb_0',k*(1-a)),('skb_1',k*a*(1-b)),('skb_2',k*a*b)]
 else:
     hx=J['hair'][0][0]
     def hairw(x,y): 
@@ -106,7 +119,7 @@ def drape(base,k,inn,out):
             else: o.append((n,v))
         return o
     return g
-if c=='kf': skf0,skb0=skf,skb; skf=drape(skf0,'f',[968,976,990,1004,1008,1010],[1060,1056,1054,1060,1066,1072]); skb=drape(skb0,'b',[846,832,806,784,772,760],[772,760,760,756,740,715])
+if c=='kf': skf0,skb0=skf,skb; skb=drape(skb0,'b',[846,832,806,784,772,760],[772,760,760,756,740,715])
 def merge(f):
     def g(x,y):
         d={}
@@ -121,7 +134,7 @@ if c=='kf': attach('hipfill','hipfill',merge(torso),40)
 attach('leg_f','leg',merge(leg('f')),26)
 if c=='kf': attach('head','head',merge(headw),34); attach('torso','torso',merge(torso_kf),20); attach('skirt_n','skirt_n',merge(skb),17)
 else: attach('torso','torso',torso,34)
-attach('skirt_f','skirt_f',merge(skf),17 if c=='kf' else 30)
+attach('skirt_f','skirt_f',merge(skf_t if c=='kf' else skf),17 if c=='kf' else 30)
 if c=='fd': attach('head','head',merge(headw),34)
 put_arm('f')
 def region(slot,b,img,im,sc=1,**kw):
@@ -156,7 +169,7 @@ def sole(R,s):
     ps=[np.array(BW[n]) for n in('hip','thigh_'+s,'shin_'+s,'foot_'+s)]; a=R['hip'];p=ps[0].copy()
     for i,n in enumerate(('thigh_','shin_','foot_')): p=p+rot(a,ps[i+1]-ps[i]); a+=R[n+s]
     y0=OFF[1] if s=='b' else 0; return min((p+rot(a,(dx,-(ps[3][1])+y0)))[1] for dx in((-60,110)))-y0
-anims={}
+anims={}; DP=FP['dp']
 def plant(p,name,i):
     """both feet flat on the floor: bend the lower leg until the two soles are level"""
     p=dict(p); R={n:p.get(n,0) for n in ROT}
@@ -172,6 +185,15 @@ def plant(p,name,i):
         if sole(R,lo)<sole(R,hi): a=m
         else: z=m
     p.update({n:R[n] for n in LEG}); return p
+def hem():      # 長裙襬下緣取樣點與權重
+    if not hasattr(hem,'v'):
+        A_=np.asarray(Image.open(LAY+'skirt_b.png'))[...,3]>60; P_,w_=[],[]
+        for x in range(0,A_.shape[1],24):
+            ys=np.where(A_[:,x])[0]
+            if len(ys):
+                for y in{int(ys.max()),int(np.percentile(ys,85))}: d=dict(skb(x,y)); P_.append(W(x,y)); w_.append([d.get(f'skb_{i}',0) for i in range(4)])
+        hem.v=(np.array(P_,float),np.array(w_))
+    return hem.v
 def make(name,seq,loop=False,fx=None,arm_f=None,arm_b=None,ring=None,lag=True,hipx=1,hy=None):
     """seq: (t, pose, dx, dy or None=on ground, ease)"""
     if hy: pass
@@ -180,6 +202,8 @@ def make(name,seq,loop=False,fx=None,arm_f=None,arm_b=None,ring=None,lag=True,hi
     f={n:K([(t,p.get(n,0),e) for t,p,_,_,e in seq]) for n in ROT}; L={'head':.03,'fore_f':.02,'fore_b':.02,'hand_f':.035,'hand_b':.035} if lag and not loop else {}
     fx_=K([(t,d,e) for t,_,d,_,e in seq]); air=K([(t,(y or 0),e) for t,_,_,y,e in seq]); 
     V={n:[f[n](max(0,t-L.get(n,0))) for t in T] for n in ROT}
+    for s,aa in(('f',arm_f),('b',arm_b)):      # 立掌：手指朝上為限，前臂舉高時手腕不往後折
+        if aa and aa[0][1]=='arm_palm' and len(aa)==1: V['hand_'+s]=[v+max(-75,min(0,98-V['chest'][i]-V['upper_'+s][i]-V['fore_'+s][i])) for i,v in enumerate(V['hand_'+s])]
     B={n:dict(rotate=[dict(time=r(t,4),value=r(v)) for t,v in zip(T,V[n])]) for n in ROT}
     for s in 'fb':
         for h,g in(('elbow_','fore_'),('knee_','shin_')): B[h+s]=dict(rotate=[dict(time=r(t,4),value=r(v/2)) for t,v in zip(T,V[g+s])])
@@ -193,10 +217,27 @@ def make(name,seq,loop=False,fx=None,arm_f=None,arm_b=None,ring=None,lag=True,hi
     def key(b,vals): B[b]=dict(rotate=[dict(time=r(t,4),value=r(v)) for t,v in zip(T,vals)])
     kn=[min(0,V['shin_f'][i] if V['thigh_f'][i]>=V['thigh_b'][i] else V['shin_b'][i]) for i in range(len(T))]
     if c=='kf':
-        key('skf_0',[0.86*max(0,m) for m in mx]); key('skf_1',[-.18*max(0,m)+.35*k*min(1,max(0,m)/40) for m,k in zip(mx,kn)]); key('skf_2',[-.30*max(0,m) for m in mx])
-        key('skb_0',[min(0,.75*m) for m in mn]); key('skb_1',[-.1*min(0,m) for m in mn])
+        if 'EDG' not in globals():
+            global EDG; ed=lambda n:[int(np.where(r)[0].max()) if r.any() else 0 for r in np.asarray(Image.open('lay_kf/'+n+'.png'))[...,3]>128]
+            e1,e2=ed('skirt_f'),ed('leg'); yy=list(range(1120,1640,20)); EDG=(yy,np.convolve(np.pad([e1[y]-e2[y] for y in yy],3,'edge'),np.ones(7)/7,'valid'))
+        IN=lambda y:float(np.interp(y,*EDG))
+        C0=np.array([W(*q) for q in J['skf']]+[W(1041,1800)]); hp=np.array(W(*J['thigh'])); r0=np.degrees(np.arctan2(*np.diff(C0,axis=0).T[::-1])); out=[]
+        for i in range(len(T)):
+            m=max(0,mx[i]); h=V['hip'][i]; a=math.radians(m); R=np.array([[math.cos(a),-math.sin(a)],[math.sin(a),math.cos(a)]]); w=ss(m/28)
+            sh=V['shin_f'][i] if V['thigh_f'][i]>=V['thigh_b'][i] else V['shin_b'][i]; st_=1-ss((abs(sh)-15)/55); kn=FP['kn']+(FP['ks']*st_+FP['kb']*(1-st_))*w; cr=20+FP['cr']*ss((m-20)/50)
+            Y=np.linspace(FP['y0'],kn,14); L=[hp+R@(np.array(W(float(np.interp(y,[1000,1450,1800],[1014,1032,1041]))-(IN(y)-FP['out'])*w,y))-hp) for y in Y]
+            if m<=0: out.append([0]*len(r0)); continue
+            A=C0[0]; L=[q for q in L if np.dot(q-A,R@np.array((0,-1)))>cr] or L[-3:]          # 腰前固定點之後的大腿上緣
+            g=math.radians(-90-h+(FP['lo']+FP['ls']*st_)*max(0,m+h)) if abs(h)<60 else math.radians(-90+.75*m); rest=math.radians(r0[-1]); g=rest+(g-rest)*w
+            path=np.array([A]+L+[L[-1]+900*np.array((math.cos(g),math.sin(g)))]); d=np.r_[0,np.cumsum(np.hypot(*np.diff(path,axis=0).T))]
+            seg=np.r_[0,np.cumsum(np.hypot(*np.diff(C0,axis=0).T))]; dd=np.linspace(0,seg[-1],80); Q=np.stack([np.interp(dd,d,path[:,k]) for k in (0,1)],1)
+            t=np.unwrap(np.arctan2(*np.diff(Q,axis=0).T[::-1])); t=np.convolve(np.pad(t,(9,9),'edge'),np.hanning(21)[1:-1]/np.hanning(21).sum(),'valid')
+            D=[math.degrees(np.interp((seg[k]+seg[k+1])/2,(dd[:-1]+dd[1:])/2,t))-r0[k] for k in range(len(r0))]
+            out.append([((v+180)%360)-180 for v in D])
+        for k in range(len(r0)): key(f'skf_{k}',[o[k]-(o[k-1] if k else 0) for o in out])
+        key('skb_0',[min(0,.85*m) for m in mn]); key('skb_1',[-.12*min(0,m) for m in mn])
         up=[ss((max(m,-1.1*n)-6)/62) for m,n in zip(mx,mn)]
-        for b_,a_ in(('dpf_0',-104),('dpf_1',-70),('dpb_0',100),('dpb_1',64)): B[b_]=dict(translate=[dict(time=r(t,4),x=r(a_*u),y=0) for t,u in zip(T,up)])
+        for b_,a_ in(('dpf_0',-DP),('dpf_1',-DP*.6),('dpb_0',FP['db']),('dpb_1',FP['db']*.6)): B[b_]=dict(translate=[dict(time=r(t,4),x=r(a_*u),y=0) for t,u in zip(T,up)])
     else:
         key('skf_0',[0 for _ in mx]); key('skf_1',[.62*max(0,m) for m in mx]); key('skb_0',[min(0,.3*m)-.06*max(0,h) for m,h in zip(mn,V['hip'])]); key('skb_1',[min(0,.12*m) for m in mn])
     # baked follow-through for hair and cloth (damped spring, no runtime physics)
@@ -235,6 +276,21 @@ def make(name,seq,loop=False,fx=None,arm_f=None,arm_b=None,ring=None,lag=True,hi
         q=ring or [(0,0,1,0)]
         B['ring']=dict(rotate=[dict(time=t,value=a) for t,a,_,_ in q],scale=[dict(time=t,x=k,y=k) for t,_,k,_ in q])
         for i in range(8): S[f'fe_{i}']=dict(rgba=[dict(time=t,color='ffffff%02x'%round(al*255)) for t,_,_,al in q])
+    if c=='fd':      # 空中拖尾與馬尾往後飄；著地時長裙襬攤在地上，不沉到地面下
+        AT=dict(rise=-16,fall=-40,air_cast=-34,dive_cast=-34); hk_=K(hy) if hy else None
+        af=[AT[name] if name in AT else -24*min(1,max(0,(hk_(t) if hy else air(t)))/300) for t in T]
+        for b,k in(('skb_1',.3),('skb_2',.4),('skb_3',.4),('hair_1',.45),('hair_2',.2)):
+            for q,a in zip(B[b]['rotate'],af): q['value']=r(q['value']+a*k)
+        if not hy:
+            nb=[f'skb_{i}' for i in range(4)]; R0=np.array([BW[n] for n in nb]); hp0=np.array(BW['hip']); PT,WT=hem(); up_n=[]
+            for i in range(n_):
+                rot=lambda d:np.array([[math.cos(math.radians(d)),-math.sin(math.radians(d))],[math.sin(math.radians(d)),math.cos(math.radians(d))]])
+                a=V['hip'][i]; o=hp0+np.array((0,ty[i])); prev=hp0; Y=[]
+                for j,n in enumerate(nb):
+                    o=o+rot(a)@(R0[j]-prev); prev=R0[j]; a+=B[n]['rotate'][i]['value']; Y.append((o+(PT-R0[j])@rot(a).T)[:,1])
+                Y=np.stack(Y,1); y=(Y*WT).sum(1); sh=WT@np.array((0,.35,.75,1.)); ok=sh>.15; up_n.append(max(0,float(((-6-y[ok])/sh[ok]).max())))
+            up_n=np.convolve(np.pad(up_n,2,'edge'),[.1,.2,.4,.2,.1],'valid')
+            for j,k in((1,.35),(2,.4),(3,.25)): B[f'skb_{j}']['translate']=[dict(time=r(t,4),x=0,y=r(float(u)*k)) for t,u in zip(T,up_n)]
     anims[name]=dict(slots=S,bones=B)
 def mk(base):
     return lambda **k:{**base,**k}
@@ -242,10 +298,10 @@ Z=0
 if c=='kf':
     REST=dict(thigh_f=4,shin_f=-5,foot_f=1,thigh_b=-6,shin_b=-3,foot_b=9,upper_f=3,fore_f=14,upper_b=-2,fore_b=12)
     G=mk(dict(hip=0,chest=-5,head=3,thigh_f=24,shin_f=-30,foot_f=6,thigh_b=-20,shin_b=-14,foot_b=34,upper_f=38,fore_f=92,hand_f=0,upper_b=58,fore_b=62,hand_b=0)); g=G()
-    FI=[(0,'arm_fist')]; PA=[(0,'arm_palm')]
+    FI=[(0,'arm_fist')]; PA=[(0,'arm_palm')]; OP=[(0,'arm')]
     I=lambda b,**k:{**b,**{n:b.get(n,0)+v for n,v in k.items()}}
     make('idle',[(0,REST,0,0,'io'),(1.2,I(REST,chest=-1.5,head=1,upper_f=2,upper_b=-2,fore_f=3),0,0,'io'),(2.4,REST,0,0,'io')],True)
-    make('ready_stance',[(0,g,0,0,'io'),(.6,I(g,chest=-2,thigh_f=3,shin_f=-6,foot_f=3,shin_b=-5,foot_b=5,upper_f=4,upper_b=3),0,0,'io'),(1.2,g,0,0,'io')],True,arm_f=PA,arm_b=PA)
+    make('ready_stance',[(0,g,0,0,'io'),(.6,I(g,chest=-2,thigh_f=3,shin_f=-6,foot_f=3,shin_b=-5,foot_b=5,upper_f=4,upper_b=3),0,0,'io'),(1.2,g,0,0,'io')],True,arm_f=OP,arm_b=OP)
     def cyc(name,dur,lean,st,kn,ar,fl,h):
         ks=[]
         for i in range(9):
@@ -259,7 +315,7 @@ if c=='kf':
     make('jump',[(0,g,0,0,'io'),(.14,G(chest=-18,thigh_f=52,shin_f=-88,foot_f=36,thigh_b=22,shin_b=-84,foot_b=60,upper_f=-20,upper_b=-14),0,0,'io'),(.36,G(chest=2,thigh_f=52,shin_f=-76,foot_f=-10,thigh_b=-8,shin_b=-46,foot_b=-10,upper_f=70,upper_b=88),0,400,'out'),(.6,G(chest=-8,thigh_f=60,shin_f=-90,foot_f=0,thigh_b=20,shin_b=-70,foot_b=0),0,340,'io'),(.78,G(chest=-16,thigh_f=46,shin_f=-78,foot_f=32,thigh_b=14,shin_b=-70,foot_b=56),0,0,'in'),(1,g,0,0,'out')],arm_f=FI,arm_b=FI)
     make('dodge',[(0,g,0,0,'io'),(.12,G(chest=20,head=-10,thigh_f=34,shin_f=-46,foot_f=12,thigh_b=-26,shin_b=-20,foot_b=46),-150,30,'out'),(.32,G(chest=12),-280,0,'out'),(.55,g,-280,0,'io')],arm_f=PA,arm_b=PA)
     make('hurt',[(0,g,0,0,'io'),(.08,G(chest=22,head=18,thigh_f=8,shin_f=-24,foot_f=16,thigh_b=-26,shin_b=-22,foot_b=48,upper_f=-14,fore_f=48,upper_b=20,fore_b=40),-60,0,'out'),(.26,G(chest=15,head=10,upper_f=10,upper_b=26),-90,0,'io'),(.5,g,-90,0,'io')])
-    make('guard',[(0,g,0,0,'io'),(.1,G(chest=6,head=-6,thigh_f=20,upper_f=74,fore_f=74,upper_b=82,fore_b=62),-20,0,'out'),(.5,G(chest=8,head=-7,upper_f=72,fore_f=76,upper_b=80,fore_b=64),-26,0,'io'),(.65,g,0,0,'io')],arm_f=PA,arm_b=PA)
+    make('guard',[(0,g,0,0,'io'),(.1,G(chest=6,head=-6,thigh_f=20,upper_f=74,fore_f=74,upper_b=82,fore_b=62),-20,0,'out'),(.5,G(chest=8,head=-7,upper_f=72,fore_f=76,upper_b=80,fore_b=64),-26,0,'io'),(.65,g,0,0,'io')],arm_f=FI,arm_b=FI)
     LN=dict(chest=-16,head=11,thigh_f=44,shin_f=-46,foot_f=2,thigh_b=-34,shin_b=-6,foot_b=40)
     pun=G(**LN,upper_f=104,fore_f=2,upper_b=-16,fore_b=98); pun2=G(**{**LN,'chest':-6},upper_b=95,fore_b=2,upper_f=-20,fore_f=102)
     H=lambda t,x,y,s,a=0:[(t,x,y,s*.5,a,0),(t+.03,x,y,s,a,1),(t+.16,x+30,y,s*1.15,a,0)]
@@ -274,16 +330,16 @@ if c=='kf':
     make('uppercut',[(0,g,0,0,'io'),(.14,G(chest=-26,head=14,thigh_f=52,shin_f=-86,foot_f=34,thigh_b=6,shin_b=-70,foot_b=64,upper_f=-14,fore_f=96),20,0,'io'),(.24,up,80,60,'out'),(.42,up,86,90,'io'),(.56,G(chest=-12,thigh_f=38,shin_f=-60,foot_f=22),86,0,'in'),(.75,g,0,0,'io')],arm_f=FI,arm_b=FI,fx=H(.2,40,860,.8,70))
     pal=G(**LN,upper_f=104,fore_f=2,hand_f=-6,upper_b=30,fore_b=96)
     make('palm_strike',[(0,g,0,0,'io'),(.18,G(chest=14,head=-6,thigh_f=30,shin_f=-44,foot_f=14,upper_f=-10,fore_f=112),-30,0,'io'),(.27,pal,110,0,'out'),(.5,pal,118,0,'io'),(.74,g,0,0,'io')],arm_f=PA,arm_b=PA,fx=H(.24,440,480,.9))
-    elb=G(**{**LN,'chest':-20},upper_f=88,fore_f=126,upper_b=20,fore_b=110)
+    elb=G(**{**LN,'chest':-20},upper_f=FP['eu'],fore_f=FP['ef'],upper_b=20,fore_b=110)
     make('elbow',[(0,g,0,0,'io'),(.1,G(chest=8,upper_f=10,fore_f=130),0,0,'io'),(.18,elb,130,0,'out'),(.32,elb,136,0,'io'),(.52,g,0,0,'io')],arm_f=FI,arm_b=FI,fx=H(.15,210,480,.55))
     ST=dict(thigh_b=-10,shin_b=-6,foot_b=16)
-    hk=G(chest=22,head=-14,thigh_f=112,shin_f=-6,foot_f=-22,**ST,upper_f=14,fore_f=60,upper_b=50,fore_b=80); ch=G(chest=8,thigh_f=94,shin_f=-112,foot_f=-6,**ST)
+    hk=G(chest=22,head=-14,thigh_f=112,shin_f=-6,foot_f=-22,**ST,upper_f=22,fore_f=88,upper_b=50,fore_b=80); ch=G(chest=8,thigh_f=94,shin_f=-112,foot_f=-6,**ST)
     make('high_kick',[(0,g,0,0,'io'),(.13,ch,20,0,'io'),(.21,hk,40,0,'out'),(.38,hk,42,0,'io'),(.5,ch,20,0,'io'),(.7,g,0,0,'io')],arm_f=PA,arm_b=PA,fx=H(.17,480,330,.85,30))
     sd=G(chest=26,head=-16,thigh_f=84,shin_f=-4,foot_f=-8,**ST,upper_f=6,fore_f=70,upper_b=44,fore_b=84)
     make('side_kick',[(0,g,0,0,'io'),(.12,ch,10,0,'io'),(.19,sd,60,0,'out'),(.36,sd,64,0,'io'),(.46,ch,20,0,'io'),(.65,g,0,0,'io')],arm_f=FI,arm_b=FI,fx=H(.16,560,-60,.7))
     lc=G(chest=4,thigh_f=104,shin_f=-104,foot_f=-6,**ST,upper_f=56,fore_f=84,upper_b=70,fore_b=66)
     make('leg_check',[(0,g,0,0,'io'),(.1,lc,0,0,'out'),(.42,lc,-6,0,'io'),(.6,g,0,0,'io')],arm_f=FI,arm_b=FI)
-    make('victory',[(0,g,0,0,'io'),(.4,{**REST,'chest':3,'upper_f':62,'fore_f':84,'upper_b':66,'fore_b':78},0,0,'io'),(.75,{**REST,'chest':-16,'head':-6,'upper_f':62,'fore_f':82,'upper_b':66,'fore_b':76},0,0,'io'),(1.3,{**REST,'chest':0,'upper_f':62,'fore_f':84,'upper_b':66,'fore_b':78},0,0,'io'),(2.0,REST,0,0,'io')],arm_f=[(0,'arm_fist'),(1.6,'arm')],arm_b=[(0,'arm_palm'),(1.6,'arm')])
+    make('victory',[(0,g,0,0,'io'),(.4,{**REST,'chest':3,'upper_f':62,'fore_f':84,'upper_b':66,'fore_b':78},0,0,'io'),(.75,{**REST,'chest':-16,'head':-6,'upper_f':62,'fore_f':82,'upper_b':66,'fore_b':76},0,0,'io'),(1.3,{**REST,'chest':0,'upper_f':62,'fore_f':84,'upper_b':66,'fore_b':78},0,0,'io'),(2.0,REST,0,0,'io')],arm_f=[(0,'arm_fist'),(1.6,'arm')],arm_b=[(0,'arm')])
     make('ultimate',[(0,g,0,0,'io'),(.22,G(chest=12,thigh_f=40,shin_f=-66,foot_f=26,thigh_b=-10,shin_b=-46,foot_b=56,upper_f=-24,fore_f=118),-40,0,'io'),(.32,pun,60,0,'out'),(.42,pun2,90,0,'out'),(.52,pun,120,0,'out'),(.64,elb,170,0,'out'),(.78,ch,170,0,'io'),(.87,hk,190,0,'out'),(1.0,hk,190,0,'io'),(1.14,G(chest=14,thigh_f=34,shin_f=-60,foot_f=26,upper_f=-14,fore_f=114),170,0,'io'),(1.26,pal,320,0,'out'),(1.6,pal,330,0,'io'),(1.9,g,0,0,'io')],
          arm_f=[(0,'arm_fist'),(1.1,'arm_palm')],arm_b=[(0,'arm_fist'),(1.1,'arm_palm')],fx=H(.29,320,470,.5)+H(.49,390,470,.5)+H(.84,640,330,.85,30)+[(1.22,650,470,.6,0,0),(1.27,660,470,1.2,0,1),(1.5,720,470,1.45,0,.7),(1.66,760,470,1.55,0,0)])
 else:
@@ -336,22 +392,19 @@ if os.environ.get('GAME'):   # 遊戲專用動作（示範頁不含）：蹲、�
         make('dive_kick',[(0,up_,0,0,'io'),(.1,dk,0,0,'out'),(.6,dk,0,0,'io')],arm_f=FI,arm_b=FI,hy=[(0,0,'io'),(.1,-250,'io'),(9,-250,'io')])
         fk=dict(chest=4,head=6,thigh_f=74,shin_f=-4,foot_f=-14,thigh_b=-34,shin_b=-30,foot_b=-16,upper_f=40,fore_f=60,upper_b=66,fore_b=50)
         FT=[(0,g,0,0,'io'),(.12,{**CR,'hip':-10},0,0,'io'),(.3,{**G(**fk),'hip':90},0,0,'in')]+[(.3+i*.1,{**G(**fk),'hip':90+i*90},0,0,'lin') for i in range(1,8)]+[(1.12,{**CR,'hip':720},0,0,'out'),(1.3,{**g,'hip':720},0,0,'io')]
-        make('flip_kick',FT,arm_f=PA,arm_b=PA,hy=[(0,-60,'io'),(.12,-420,'io'),(.32,300,'out'),(.9,300,'io'),(1.12,-420,'in'),(1.3,-70,'io')])
+        make('flip_kick',FT,arm_f=OP,arm_b=OP,hy=[(0,-60,'io'),(.12,-420,'io'),(.32,300,'out'),(.9,300,'io'),(1.12,-420,'in'),(1.3,-70,'io')])
         da=G(chest=-34,head=20,thigh_f=58,shin_f=-60,foot_f=2,thigh_b=-44,shin_b=-34,foot_b=-10,upper_f=-40,fore_f=40,upper_b=-24,fore_b=40)
         make('dash',[(0,da,0,0,'io'),(.4,I(da,chest=-2),0,0,'io')],arm_f=FI,arm_b=FI)
     else:
         CR=G(chest=-12,head=6,thigh_f=46,shin_f=-80,foot_f=34,thigh_b=14,shin_b=-72,foot_b=58)
-        make('crouch',[(0,CR,0,0,'io'),(.6,I(CR,chest=-2),0,0,'io'),(1.2,CR,0,0,'io')],True,arm_f=CA,arm_b=CA)
+        make('crouch',[(0,CR,0,0,'io'),(.6,I(CR,chest=-2),0,0,'io'),(1.2,CR,0,0,'io')],True)
         lc=I(CR,upper_f=62,fore_f=-54,chest=-4)
         make('low_cast',[(0,CR,0,0,'io'),(.1,I(CR,upper_f=-30,fore_f=30),-10,0,'io'),(.17,lc,20,0,'out'),(.32,lc,22,0,'io'),(.48,CR,0,0,'io')],arm_f=CA,arm_b=CA)
-        for n in('crouch','low_cast'):      # 蹲下時長裙襬攤在地上，不沉到地面下
-            for b,v in(('skb_1',-10),('skb_2',-14),('skb_3',-8)):
-                for q in anims[n]['bones'][b]['rotate']: q['value']=r(q['value']+v)
-        up_=G(chest=2,thigh_f=30,shin_f=-54,foot_f=-14,thigh_b=-8,shin_b=-34,foot_b=-18,upper_f=50,fore_f=20,upper_b=74,fore_b=14); dn=G(chest=0,thigh_f=22,shin_f=-42,foot_f=-14,thigh_b=-6,shin_b=-34,foot_b=-16,upper_f=84,fore_f=16,upper_b=104,fore_b=12)
+        up_=G(chest=2,thigh_f=48,shin_f=-78,foot_f=-14,thigh_b=-14,shin_b=-24,foot_b=-22,upper_f=80,fore_f=20,upper_b=104,fore_b=20); dn=G(chest=0,thigh_f=22,shin_f=-42,foot_f=-14,thigh_b=-6,shin_b=-34,foot_b=-16,upper_f=-42,fore_f=14,upper_b=46,fore_b=22)
         for n,p in(('rise',up_),('fall',dn)): make(n,[(0,p,0,0,'io'),(.5,I(p,chest=-2),0,0,'io'),(1.0,p,0,0,'io')],True,arm_f=CA,arm_b=CA,hy=A(0))
-        ac=I(up_,chest=-8,upper_f=18,fore_f=-18,upper_b=-60,fore_b=30)
+        ac=I(up_,chest=-8,upper_f=22,fore_f=-18,upper_b=-140,fore_b=40)
         make('air_cast',[(0,up_,0,0,'io'),(.08,I(up_,upper_f=-50,fore_f=50),0,0,'io'),(.15,ac,16,0,'out'),(.32,ac,18,0,'io'),(.42,dn,0,0,'io')],arm_f=CA,arm_b=CA,hy=A(0))
-        dv=G(chest=4,head=-6,thigh_f=6,shin_f=-10,foot_f=-22,thigh_b=-2,shin_b=-14,foot_b=-22,upper_f=128,fore_f=16,upper_b=142,fore_b=14)
+        dv=G(chest=-16,head=8,thigh_f=-14,shin_f=-26,foot_f=-30,thigh_b=-24,shin_b=-24,foot_b=-30,upper_f=66,fore_f=12,upper_b=78,fore_b=10)
         make('dive_cast',[(0,up_,0,0,'io'),(.1,dv,0,0,'out'),(.6,dv,0,0,'io')],arm_f=CA,arm_b=CA,ring=[(0,0,.5,0),(.1,60,.95,1),(.6,360,.95,1)],hy=A(0))
         st=G(chest=6,head=6,thigh_f=16,shin_f=-34,foot_f=-24,thigh_b=-12,shin_b=-24,foot_b=-24,upper_f=96,fore_f=14,upper_b=112,fore_b=12)
         make('feather_storm',[(0,g,0,0,'io'),(.16,st,0,0,'out'),(1.05,I(st,chest=3,upper_f=6,upper_b=6),0,0,'io'),(1.3,g,0,0,'io')],arm_f=CA,arm_b=CA,ring=[(0,0,.4,0),(.14,90,1.15,1),(1.08,900,1.2,1),(1.3,980,1.6,0)],hy=[(0,-10,'io'),(.16,220,'out'),(1.05,240,'io'),(1.3,-10,'io')])
