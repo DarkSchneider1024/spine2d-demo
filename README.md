@@ -20,6 +20,8 @@
 | `tools/build_hong_spine.py` | 從 PSD 分層圖產生上面所有 Spine 檔 |
 | `tools/prep_layers.py` | 從 NB3 部件和 2K 分層整理出 1662×2496 對齊圖層 |
 | `tools/verify.mjs`、`tools/render.py` | 用 spine-core 在 node 跑動畫、物理並輸出頂點，再用 Python 繪出檢查圖 |
+| `assets/hong_kungfu/`、`assets/hong_feather/` | 新服裝側面骨架：功夫紅（拳腳系，18 個動作）、羽毛禮服紅（法師系，14 個動作） |
+| `tools/prep_outfit.py`、`tools/build_outfit.py` | 從 NB3 拆件整理兩套服裝圖層並產生上面兩副骨架 |
 | `tools/prep_side.py`、`tools/build_hong_side.py` | 從側面_NB3 部件整理圖層並產生 `assets/hong_side/` 側面格鬥骨架 |
 
 `hong.json` 也可以用 Spine 編輯器 4.2 的 Import Data 匯入繼續調整；每個附件的圖片名稱就是圖層名稱（例如 `face`、`bangs`），匯入時把圖片資料夾指到同名的分層 PNG 即可。

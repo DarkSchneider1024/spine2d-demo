@@ -13,10 +13,10 @@
   button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
   #wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   #stage { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; touch-action: none; }
-  #player, #fight { position: absolute; inset: 0; overflow: hidden; }
-  #fight { visibility: hidden; }
-  #stage.fighting #player { visibility: hidden; }
-  #stage.fighting #fight { visibility: visible; }
+  #player, #fight, #kf, #fd { position: absolute; inset: 0; overflow: hidden; }
+  #fight, #kf, #fd { visibility: hidden; }
+  #stage.fighting #player, #stage.outfit #fight { visibility: hidden; }
+  #stage.fighting:not(.outfit) #fight, #stage.kf #kf, #stage.fd #fd { visibility: visible; }
   #stage .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
   #stage canvas { display: block; width: 100% !important; height: 100% !important; }
   #name { position: absolute; left: 16px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; margin: 0; font-size: 22px; line-height: 1.2; pointer-events: none; }
@@ -54,7 +54,7 @@
 </head>
 <body>
 <div id="wrap">
-  <div id="stage"><h1 id="name">紅<small>Spine 2D</small></h1><div id="player"></div><div id="fight"></div></div>
+  <div id="stage"><h1 id="name">紅<small>Spine 2D</small></h1><div id="player"></div><div id="fight"></div><div id="kf"></div><div id="fd"></div></div>
   <nav id="dock" aria-label="動作選單">
     <div id="tabs">
       <button data-t="0" class="sel">動作</button>
@@ -62,6 +62,8 @@
       <button data-t="2">說話</button>
       <button data-t="3">移動</button>
       <button data-t="4">踢技</button>
+      <button data-t="5">功夫</button>
+      <button data-t="6">羽毛</button>
       <button id="fold" aria-label="收起或展開按鈕"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg></button>
     </div>
     <section class="group sel">
@@ -135,6 +137,48 @@
         <button data-f="ultimate_crimson_kick">大招</button>
       </div>
     </section>
+    <section class="group">
+      <h2>功夫紅（拳腳）</h2>
+      <div class="bar">
+        <button data-o="kf:idle">待機</button>
+        <button data-o="kf:ready_stance">功夫架勢</button>
+        <button data-o="kf:walk">走路</button>
+        <button data-o="kf:run">跑步</button>
+        <button data-o="kf:jump">跳躍</button>
+        <button data-o="kf:dodge">後閃</button>
+        <button data-o="kf:guard">雙手格擋</button>
+        <button data-o="kf:leg_check">提膝格擋</button>
+        <button data-o="kf:hurt">受擊</button>
+        <button data-o="kf:punch">直拳</button>
+        <button data-o="kf:rapid_punch">連環拳</button>
+        <button data-o="kf:uppercut">上勾拳</button>
+        <button data-o="kf:palm_strike">推掌</button>
+        <button data-o="kf:elbow">肘擊</button>
+        <button data-o="kf:side_kick">側踢</button>
+        <button data-o="kf:high_kick">高踢</button>
+        <button data-o="kf:ultimate">大招</button>
+        <button data-o="kf:victory">抱拳勝利</button>
+      </div>
+    </section>
+    <section class="group">
+      <h2>羽毛禮服紅（法師）</h2>
+      <div class="bar">
+        <button data-o="fd:idle">待機</button>
+        <button data-o="fd:ready_stance">施法架勢</button>
+        <button data-o="fd:walk">走路</button>
+        <button data-o="fd:run">跑步</button>
+        <button data-o="fd:float_dash">飄行</button>
+        <button data-o="fd:jump">跳躍</button>
+        <button data-o="fd:dodge">後閃</button>
+        <button data-o="fd:hurt">受擊</button>
+        <button data-o="fd:cast_bolt">羽光彈</button>
+        <button data-o="fd:triple_cast">三連發</button>
+        <button data-o="fd:charge">聚氣</button>
+        <button data-o="fd:feather_shield">羽毛護盾</button>
+        <button data-o="fd:ultimate">羽毛風暴</button>
+        <button data-o="fd:victory">勝利</button>
+      </div>
+    </section>
   </nav>
 </div>
 <script>
@@ -203,13 +247,13 @@
   const LOOPS = ['idle', 'head_turn'];
   const aimFront = a => camera(player, SHOTS[a] || FRONT, 'idle');
   const buttons = document.querySelectorAll('.bar button');
-  function mark(a) { buttons.forEach(b => { const on = (b.dataset.a || b.dataset.f) === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+  function mark(a) { buttons.forEach(b => { const on = (b.dataset.a || b.dataset.f || b.dataset.o) === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   function flash(name, sec) {                            // 眼睛、嘴型是疊加的，播放期間亮一下就好
     const b = [...buttons].find(b => (b.dataset.e || b.dataset.m) === name);
     b.classList.add('on'); clearTimeout(b.timer); b.timer = setTimeout(() => b.classList.remove('on'), sec * 1000);
   }
   function play(a) {
-    stage.classList.remove('fighting');
+    stage.classList.remove('fighting', 'outfit', 'kf', 'fd');
     mark(a); mode = a; touching = false;
     if (!player.animationState) return;
     const st = player.animationState;
@@ -278,23 +322,51 @@
     }
   }
   function fight(a) {
-    stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
+    stage.classList.remove('outfit', 'kf', 'fd'); stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
     loadFighter();
     if (fightReady) fightPlay(a); else pending = a;
   }
   document.querySelectorAll('.bar [data-f]').forEach(b => b.onclick = () => fight(b.dataset.f));
+
+  // 新服裝：功夫紅、羽毛禮服紅，各自一副側面骨架，按到才載入
+  const OUTFITS = {
+    kf: { path: 'assets/hong_kungfu/hong_kungfu', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-620, 700, 2230],
+      shots: { run: [-900, 800, 2230], jump: [-700, 700, 2560], dodge: [-900, 700, 2230], punch: [-650, 1200, 2230], rapid_punch: [-650, 1300, 2230], uppercut: [-650, 1100, 2700], palm_strike: [-700, 1500, 2230], elbow: [-650, 1150, 2230], side_kick: [-650, 1450, 2230], high_kick: [-650, 1450, 2400], ultimate: [-650, 1800, 2400] } },
+    fd: { path: 'assets/hong_feather/hong_feather', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-900, 760, 2230],
+      shots: { run: [-1050, 760, 2230], float_dash: [-950, 1150, 2400], jump: [-950, 820, 2650], dodge: [-1150, 760, 2230], cast_bolt: [-900, 2000, 2230], triple_cast: [-900, 1800, 2230], charge: [-950, 900, 2600], victory: [-950, 900, 2500], ultimate: [-950, 2200, 2950] } }
+  };
+  function wear(key) {
+    const [k, a] = key.split(':'), o = OUTFITS[k];
+    stage.classList.remove('kf', 'fd'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
+    if (!o.player) {
+      o.player = new spine.SpinePlayer(document.getElementById(k), {
+        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), success: () => { o.ready = true; wearPlay(k, o.want); }
+      });
+    } else if (o.ready) wearPlay(k, a);
+  }
+  function wearShoot(k, a) { const o = OUTFITS[k]; o.framed = a; camera(o.player, o.shots[a] || o.near, a); }
+  function wearPlay(k, a) {
+    const o = OUTFITS[k], st = o.player.animationState, loop = o.loops.includes(a);
+    wearShoot(k, a); st.setAnimation(0, a, loop);
+    if (loop) return;
+    const back = a === 'victory' ? 'idle' : 'ready_stance';
+    st.addAnimation(0, back, true, 0).listener = { start: () => { if (mode === 'wear:' + k + ':' + a) { mode = 'wear:' + k + ':' + back; mark(k + ':' + back); wearShoot(k, back); } } };
+  }
+  document.querySelectorAll('.bar [data-o]').forEach(b => b.onclick = () => wear(b.dataset.o));
 
   // 分頁：手機一次顯示一組；打開「移動」「踢技」時先把側面骨架載好
   const dock = document.getElementById('dock'), tabs = document.querySelectorAll('#tabs [data-t]'), groups = document.querySelectorAll('.group');
   tabs.forEach((t, i) => t.onclick = () => {
     dock.classList.remove('closed');
     tabs.forEach((x, j) => x.classList.toggle('sel', i === j)); groups.forEach((g, j) => g.classList.toggle('sel', i === j));
-    if (i >= 3) loadFighter();
+    if (i === 3 || i === 4) loadFighter();
   });
   document.getElementById('fold').onclick = () => dock.classList.toggle('closed');
   new ResizeObserver(() => {
     if (player.skeleton) aimFront(mode);
     if (fightReady) shoot(framed);
+    for (const k in OUTFITS) if (OUTFITS[k].ready) wearShoot(k, OUTFITS[k].framed);
   }).observe(stage);
 
   el.addEventListener('click', () => {
