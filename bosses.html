@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>紅的對手：大王骨架展示</title>
+<style>
+  :root { --bg: #f7efe8; --ink: #33282a; --soft: #75666a; --red: #8c1c24; --line: #dccdc2; --panel: #fffaf6; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, "Noto Sans TC", sans-serif; color: var(--ink); }
+  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  #stage { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; touch-action: none; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #name { position: absolute; left: 16px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; margin: 0; font-size: 22px; line-height: 1.2; pointer-events: none; }
+  #name small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); }
+
+  /* 手機：底部一排分頁，一次只看一組動作 */
+  #dock { background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  #tabs { display: flex; padding: 0 6px; }
+  #tabs button { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 15px; color: var(--soft); }
+  #tabs button.sel { color: var(--red); font-weight: 700; border-color: var(--red); }
+  #fold { flex: 0 0 44px !important; }
+  #fold svg { display: block; margin: auto; transition: transform .2s; }
+  #dock.closed #fold svg { transform: rotate(180deg); }
+  #dock.closed .group { display: none; }
+  .group h2 { display: none; }
+  .group { display: none; }
+  .group.sel { display: block; }
+  .bar { display: grid; grid-template-rows: repeat(2, 42px); grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 7px; padding: 10px 10px 12px; overflow-x: auto; scrollbar-width: none; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
+  .bar button.on { background: var(--red); color: #fff; border-color: var(--red); }
+  @media (hover: hover) { .bar button:not(.on):hover { border-color: var(--red); color: var(--red); } }
+
+  /* 平板、桌機、手機橫放：按鈕移到右側，全部分組列出 */
+  @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
+    #wrap { flex-direction: row; }
+    #dock { flex: 0 0 clamp(250px, 32vw, 340px); box-sizing: border-box; border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; padding: 6px 18px 18px; }
+    #tabs { display: none; }
+    .group, .group.sel, #dock.closed .group { display: block; }
+    .group h2 { display: block; font-size: 14px; margin: 16px 0 8px; color: var(--red); }
+    .bar { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; overflow: visible; }
+    .bar button { height: 38px; padding: 0 10px; font-size: 14px; }
+  }
+  #name a { pointer-events: auto; color: var(--red); font-size: 13px; font-weight: 400; }
+  .group.sel .bar { min-height: 0; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage"><canvas id="cv"></canvas><h1 id="name"><span id="who">骷髏王</span><small>披風與布條隨風飄、手臂分上臂／前臂／手掌</small><a href="index.html">回到紅</a></h1></div>
+  <nav id="dock" aria-label="大王與動作選單">
+    <div id="tabs"><button data-t="0" class="sel">大王</button><button data-t="1">動作</button><button data-t="2">速度與風</button><button id="fold" aria-label="收起或展開按鈕"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg></button></div>
+    <section class="group sel"><h2>大王</h2><div class="bar" id="bosses"></div></section>
+    <section class="group"><h2>動作</h2><div class="bar" id="moves"></div></section>
+    <section class="group"><h2>速度</h2><div class="bar" id="speed"></div><h2>風</h2><div class="bar" id="wind"></div></section>
+  </nav>
+</div>
+<script type="module">
+import { loadKin, drawKin, limb, cloth } from './lib/boss/kin.js';
+import { stride, solve, drawLeg } from './lib/boss/walk.js';
+const $ = id => document.getElementById(id), cv = $('cv'), c = cv.getContext('2d'), IMG = {};
+// 名字、身高（遊戲單位）、走路速度、招式 [代號, 名稱]
+const BOSS = {
+  knight: ['惡魔騎士', 340, 90, [['slash', '大劍劈砍'], ['wave', '劍氣'], ['charge', '衝刺']]],
+  king: ['骷髏王（騎馬）', 440, 130, [['cut', '揮劍'], ['charge', '騎馬衝鋒'], ['spikes', '召喚骨刺']]],
+  king2: ['骨刺骷髏王', 520, 60, [['fist', '重拳砸地'], ['impale', '骨刺穿地'], ['cage', '骨刺牢籠']]],
+  werewolf: ['狼人獵人首領', 330, 110, [['cut', '大斧劈砍'], ['claw', '利爪']]],
+  dire: ['血月巨狼', 360, 170, [['gclaw', '巨爪'], ['swipe', '橫掃'], ['bite', '撕咬'], ['howl', '長嚎']]],
+  elder: ['長老哥布林', 330, 60, [['staff', '法杖敲擊'], ['ring', '火焰環']]],
+  troll: ['守橋巨魔王', 370, 80, [['smash', '石柱砸地'], ['swipe', '揮拳']]],
+  colossus: ['熔岩巨魔', 520, 55, [['fist', '重拳砸地'], ['rake', '橫掃'], ['lava', '熔岩噴發']]],
+};
+const K = await (await fetch('assets/boss/knight.json')).json(), KP = [];
+const load = (n, p) => { const f = p.split('/').pop(); if (!p.includes('/bone/') || /^[bw]_/.test(f)) return; return new Promise(r => { const i = new Image(); i.onload = () => { IMG[n] = i; r(); }; i.onerror = r; i.src = 'assets/boss/' + f; }); };
+await Promise.all([loadKin(load, '', IMG), ...['k_cape', 'k_top', 'k_leg_f', 'k_leg_b'].map(k => load(k, `/bone/kt_${k}.webp`)), load('atk_gash', '/bone/atk_gash.webp')]);
+let kind = 'king', mv = 'idle', speed = 1, wind = 1, b, step = 0, now = 0, z = 1;
+const fresh = () => { b = { kind, x: 0, y: 600, vx: 0, vy: 0, dir: -1, a: 0, st: 'idle', t: 9, T: 9, mv: '', flash: 0, phase: 1, wait: 0, arm: 0, tilt: 0, poise: 0, vis: 1 }; };
+const go = (st, t) => { b.st = st; b.t = b.T = t; };
+function start(m) { mv = m; b.vx = 0; b.wait = 0; if (m === 'idle' || m === 'walk') { b.mv = ''; go('idle', 9); b.vx = m === 'walk' ? -BOSS[kind][2] : 0; } else if (m === 'stagger') go('stagger', 1.2); else { b.mv = m; go(kind === 'knight' ? m + '1' : 'wind', .7); } }
+function tick(dt) {
+  b.a += dt; b.t -= dt; b.x += b.vx * dt; if (b.x < -4000) { b.x += 4000; b.qx = b.x; if (b.wk) b.wk.x = b.x; }
+  if (b.st === 'idle') b.t = 9;
+  const n = kind === 'knight';
+  if (b.t <= 0) { if (b.st === 'wind' || /1$/.test(b.st)) { go(n ? mv + '2' : 'act', /charge|howl|ring|lava|cage/.test(mv) ? .9 : .4); if (/charge/.test(mv)) b.vx = -420; } else if (b.st === 'act' || /2$/.test(b.st)) { b.vx = 0; go('rest', .9); } else if (b.st === 'rest') { start(mv); } else if (b.st === 'stagger') pick('idle'); }
+  if (n) { const to = /^(slash|wave)1$/.test(b.st) ? 150 : /^(slash|wave)2$/.test(b.st) ? 8 : b.st === 'charge1' ? 60 : b.st === 'charge2' ? 78 : b.st === 'stagger' ? -30 : 4 + 3 * Math.sin(b.a * 1.8); b.arm += (to - b.arm) * (1 - Math.exp(-(/2$/.test(b.st) ? 20 : 7) * dt)); }
+}
+function knight(c) {
+  const M = K.m, W = K.w, s = 330 / M.knight[3], p = M.pivot, L = ['k_leg_b', 'k_leg_f'].map(k => ({ ...W[k], img: IMG[k] })), w = stride(b, Math.abs(b.vx) > 25, W.leg * s, 21, b.a), q = solve(L, w), m = M.k_cape, t = W.k_top.box;
+  c.save(); c.scale(s, s); c.translate(-p.foot[0], -p.foot[1]); cloth(c, IMG.k_cape, m[0], m[1], m[2], m[3], [[p.cape[0] - m[0], p.cape[1] - m[1], m[2] * .86, m[3] * .8, 900, 26, 1]], b);
+  c.translate(0, q.dy); drawLeg(c, L[0], q.q[0]); drawLeg(c, L[1], q.q[1]); cloth(c, IMG.k_top, t[0], t[1], t[2], t[3], [[t[2] * .42, t[3] * .63, t[2] * .42, t[3], t[2] * .15, 8, 1.1, .3]], b);
+  const up = /1$/.test(b.st), hit = /2$/.test(b.st); limb(c, b, 'n_arm', p.sh[0], p.sh[1], Math.max(-16, b.arm) * Math.PI / 180, up ? .32 : hit ? -.12 : .05 * Math.sin(b.a * 1.8 - .8), up ? .22 : hit ? -.15 : .04 * Math.sin(b.a * 1.8 - 1.5)); c.restore();
+}
+function draw() {
+  const r = cv.getBoundingClientRect(), D = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * D), H = Math.round(r.height * D); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const h = BOSS[kind][1], want = Math.min(H * .8 / (h * 1.25), W * .92 / (h * 1.75)); z += (want - z) * .2; if (Math.abs(want - z) < .001) z = want;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#f7efe8'; c.fillRect(0, 0, W, H); const gy = H * .87; c.fillStyle = '#eaddd2'; c.fillRect(0, gy, W, H - gy);
+  c.fillStyle = '#dccdc2'; const sp = 170 * z, off = (((-b.x * z) % sp) + sp) % sp; for (let x = off - sp; x < W + sp; x += sp) c.fillRect(x, gy, 3 * D, 12 * D);
+  c.save(); c.translate(W * .52, gy); c.scale(z, z); c.fillStyle = 'rgba(60,35,35,.16)'; c.beginPath(); c.ellipse(0, 4, h * .42, h * .035, 0, 0, 7); c.fill(); if (kind === 'knight') knight(c); else drawKin(c, kind, b, 0, 0, b.dir); c.restore();
+}
+const chips = (id, list, get, set) => { const el = $(id); el.replaceChildren(...list.map(([v, t]) => { const x = document.createElement('button'); x.textContent = t; x.dataset.v = v; x.onclick = () => { set(v); paint(); }; return x; })); const paint = () => [...el.children].forEach(x => { const on = x.dataset.v === String(get()); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); paint(); return paint; };
+let paintMoves = () => {}; function pick(m) { start(m); paintMoves(); }
+function choose(k) { kind = k; fresh(); $('who').textContent = BOSS[k][0]; paintMoves = chips('moves', [['idle', '待機'], ['walk', '走路'], ...BOSS[k][3], ['stagger', '受擊']], () => mv, start); pick('idle'); }
+choose(new URLSearchParams(location.search).get('b') in BOSS ? new URLSearchParams(location.search).get('b') : 'king');
+chips('bosses', Object.entries(BOSS).map(([k, v]) => [k, v[0]]), () => kind, choose);
+chips('speed', [[.25, '0.25 倍'], [.5, '0.5 倍'], [1, '1 倍'], [1.5, '1.5 倍']], () => speed, v => { speed = +v; });
+chips('wind', [[0, '無風'], [1, '微風'], [2, '強風']], () => wind, v => { wind = +v; globalThis.WIND = wind; });
+const tabs = document.querySelectorAll('#tabs [data-t]'), groups = document.querySelectorAll('.group');
+tabs.forEach((t, i) => t.onclick = () => { $('dock').classList.remove('closed'); tabs.forEach((x, j) => x.classList.toggle('sel', i === j)); groups.forEach((g, j) => g.classList.toggle('sel', i === j)); });
+$('fold').onclick = () => $('dock').classList.toggle('closed');
+const run = s => { for (let i = 0, n = Math.round(s * 60); i < n; i++) tick(1 / 60); };
+globalThis.DEMO = { choose, pick, run, draw, tick, get b() { return b; } };
+requestAnimationFrame(function f(t) { const d = Math.min(.05, (t - now) / 1000 || 0); now = t; tick(d * speed); draw(); requestAnimationFrame(f); });
+</script>
+</body>
+</html>

@@ -31,8 +31,6 @@ sf_leg_far
 bounds:0,0,236,1091
 sf_hair_back
 bounds:238,0,624,987
-hair_back
-bounds:864,0,502,976
 bk_hair_back
 bounds:1368,0,542,970
 sf_arm_near
@@ -55,8 +53,6 @@ size:2048,2048
 filter:Linear,Linear
 qb_hair_back
 bounds:0,0,537,968
-head
-bounds:539,0,362,607
 sf_torso
 bounds:903,0,420,601
 bk_torso
@@ -181,3 +177,13 @@ size:1350,750
 filter:Linear,Linear
 skirt_sheet
 bounds:0,0,1350,750
+
+hong_side_hair.png
+size:1226,979
+filter:Linear,Linear
+hair_back
+bounds:0,0,488,979
+head
+bounds:490,0,366,611
+hair_front
+bounds:858,0,366,611
