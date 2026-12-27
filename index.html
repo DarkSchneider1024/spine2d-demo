@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>紅 Spine 2D demo（2.5D 折紙轉頭）</title>
+<title>紅與對手們 Spine 2D 展示</title>
 <link rel="stylesheet" href="lib/spine-player.css">
 <script src="lib/spine-player.min.js"></script>
 <style>
@@ -13,14 +13,17 @@
   button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
   #wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   #stage { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; touch-action: none; }
-  #player, #fight, #kf, #fd { position: absolute; inset: 0; overflow: hidden; }
-  #fight, #kf, #fd { visibility: hidden; }
+  #player, #fight, #kf, #fd, #mon { position: absolute; inset: 0; overflow: hidden; }
+  #fight, #kf, #fd, #mon { visibility: hidden; }
   #stage.fighting #player, #stage.outfit #fight { visibility: hidden; }
+  #stage.mon > div { visibility: hidden !important; }
+  #stage.mon #mon { visibility: visible; width: 100%; height: 100%; }
+  #stage.night #name { color: #fbe9e2; } #stage.night #name small { color: #d9b9b4; }
+  #wait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: var(--soft); } #stage.loading #wait { display: flex; }
   #stage.fighting:not(.outfit) #fight, #stage.kf #kf, #stage.fd #fd { visibility: visible; }
   #stage .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
   #stage canvas { display: block; width: 100% !important; height: 100% !important; }
   #name { position: absolute; left: 16px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; margin: 0; font-size: 22px; line-height: 1.2; pointer-events: none; }
-  #name a { pointer-events: auto; color: var(--red); font-size: 13px; font-weight: 400; }
   #name small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); }
 
   /* 手機：底部一排分頁，一次只看一組動作 */
@@ -33,6 +36,8 @@
   #dock.closed #fold svg { transform: rotate(180deg); }
   #dock.closed .group { display: none; }
   .group h2 { display: none; }
+  .group h2.keep { display: block; margin: 8px 12px 0; font-size: 12px; color: var(--soft); font-weight: 600; } .one .bar { grid-template-rows: 42px; padding: 6px 10px 8px; }
+  .group.off, #tabs button.off { display: none !important; }
   .group { display: none; }
   .group.sel { display: block; }
   .bar { display: grid; grid-template-rows: repeat(2, 42px); grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 7px; padding: 10px 10px 12px; overflow-x: auto; scrollbar-width: none; }
@@ -47,7 +52,7 @@
     #dock { flex: 0 0 clamp(250px, 32vw, 340px); box-sizing: border-box; border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; padding: 6px 18px 18px; }
     #tabs { display: none; }
     .group, .group.sel, #dock.closed .group { display: block; }
-    .group h2 { display: block; font-size: 14px; margin: 16px 0 8px; color: var(--red); }
+    .group h2, .group h2.keep { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 8px; color: var(--red); }
     .bar { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; overflow: visible; }
     .bar button { height: 38px; padding: 0 10px; font-size: 14px; }
   }
@@ -55,19 +60,17 @@
 </head>
 <body>
 <div id="wrap">
-  <div id="stage"><h1 id="name">紅<small>Spine 2D</small><a href="bosses.html">看大王們</a></h1><div id="player"></div><div id="fight"></div><div id="kf"></div><div id="fd"></div></div>
+  <div id="stage"><h1 id="name"><span id="who">紅　學院服</span><small id="sub">一般</small></h1><div id="player"></div><div id="fight"></div><div id="kf"></div><div id="fd"></div><canvas id="mon"></canvas><div id="wait">載入中</div></div>
   <nav id="dock" aria-label="動作選單">
-    <div id="tabs">
-      <button data-t="0" class="sel">動作</button>
-      <button data-t="1">表情</button>
-      <button data-t="2">說話</button>
-      <button data-t="3">移動</button>
-      <button data-t="4">踢技</button>
-      <button data-t="5">功夫</button>
-      <button data-t="6">羽毛</button>
-      <button id="fold" aria-label="收起或展開按鈕"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg></button>
-    </div>
-    <section class="group sel">
+    <div id="tabs"></div>
+    <section class="group one" data-t="角色" data-w="*">
+      <h2 class="keep">紅</h2><div class="bar" data-list="hong"></div>
+      <h2 class="keep">大王</h2><div class="bar" data-list="boss"></div>
+      <h2 class="keep">血月惡魔</h2><div class="bar" data-list="demon"></div>
+      <h2 class="keep">小怪</h2><div class="bar" data-list="mob"></div>
+    </section>
+    <section class="group" data-t="動作" data-w="mon"><h2>動作</h2><div class="bar" id="moves"></div></section>
+    <section class="group" data-t="動作" data-w="hong">
       <h2>動作</h2>
       <div class="bar">
         <button data-a="look" class="on">看著你</button>
@@ -83,7 +86,7 @@
         <button data-a="touch">觸碰</button>
       </div>
     </section>
-    <section class="group">
+    <section class="group" data-t="表情" data-w="hong">
       <h2>表情</h2>
       <div class="bar">
         <button data-a="happy">開心</button>
@@ -95,7 +98,7 @@
         <button data-e="eyes_closed">閉眼</button>
       </div>
     </section>
-    <section class="group">
+    <section class="group" data-t="說話" data-w="hong">
       <h2>說話</h2>
       <div class="bar">
         <button data-a="talk">說話</button>
@@ -107,7 +110,7 @@
         <button data-m="say_O">お</button>
       </div>
     </section>
-    <section class="group">
+    <section class="group" data-t="移動" data-w="hong">
       <h2>移動</h2>
       <div class="bar">
         <button data-f="battle_idle">戰鬥待機</button>
@@ -123,7 +126,7 @@
         <button data-f="leg_check">提膝格擋</button>
       </div>
     </section>
-    <section class="group">
+    <section class="group" data-t="踢技" data-w="hong">
       <h2>踢技</h2>
       <div class="bar">
         <button data-f="front_kick">前踢</button>
@@ -138,8 +141,8 @@
         <button data-f="ultimate_crimson_kick">大招</button>
       </div>
     </section>
-    <section class="group">
-      <h2>功夫紅（拳腳）</h2>
+    <section class="group" data-t="動作" data-w="kf">
+      <h2>動作</h2>
       <div class="bar">
         <button data-o="kf:idle">待機</button>
         <button data-o="kf:ready_stance">功夫架勢</button>
@@ -161,8 +164,8 @@
         <button data-o="kf:victory">抱拳勝利</button>
       </div>
     </section>
-    <section class="group">
-      <h2>羽毛禮服紅（法師）</h2>
+    <section class="group" data-t="動作" data-w="fd">
+      <h2>動作</h2>
       <div class="bar">
         <button data-o="fd:idle">待機</button>
         <button data-o="fd:ready_stance">施法架勢</button>
@@ -180,10 +183,15 @@
         <button data-o="fd:victory">勝利</button>
       </div>
     </section>
+    <section class="group one" data-t="風" data-w="*">
+      <h2 class="keep">風</h2><div class="bar" id="wind"></div>
+      <h2 class="keep">速度</h2><div class="bar" id="speed"></div>
+    </section>
   </nav>
 </div>
 <script>
 (async () => {
+  globalThis.WIND = 1;
   const BASE = 'assets/hong/';
   const TURN = await (await fetch(BASE + 'hong.turn.json')).json();
   let mode = 'look', yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, touching = false;
@@ -212,6 +220,25 @@
   window.addEventListener('pointermove', e => aim(e.clientX, e.clientY));
   window.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY); }, { passive: true });
 
+  // 風：在動作之上再轉頭髮和裙片的骨頭（負＝往身後飄），一節比一節慢半拍；呼吸：待機時胸口起伏，頭和手反向抵銷
+  let wind = 1, speed = 1;
+  const HAIR = [['hair_1', 1, 0], ['hair_2', 1.1, .7], ['hair_3', 1.2, 1.4]];
+  const BLOW = {
+    front: [['hair_back_1', .5, 0], ['hair_back_2', .7, .7], ['hair_back_3', .9, 1.4], ['side_R_1', .8, .4], ['side_R_2', 1, 1.1], ['side_L_1', .8, .2], ['side_L_2', 1, .9], ['skirt_hem', .18, .5]],
+    side: [...HAIR, ['skirt_b', .3, .4], ['skirt_f', .1, .8]],
+    kf: [...HAIR, ['skb_1', .45, .3], ['skb_2', .8, 1], ['skf_5', .12, .6], ['skf_6', .16, 1], ['skf_7', .2, 1.4]],
+    fd: [...HAIR, ['skb_1', .25, .3], ['skb_2', .55, .9], ['skb_3', .8, 1.5], ['skf_2', .15, .8]]
+  };
+  function add(b, k, v) { const m = (b.plus ||= {})[k]; if (m && Math.abs(b[k] - m[0]) < 1e-6) b[k] -= m[1]; b[k] += v; b.plus[k] = [b[k], v]; }   // 這格動作沒有重設的骨頭，先扣掉上一格加的量
+  const clock = {};
+  function air(id, sk, dt, breath) {
+    const t = clock[id] = (clock[id] || 0) + dt, base = [0, -4, -19][wind], amp = [0, 3.5, 8][wind], w = [0, 2.1, 4.8][wind];
+    for (const [n, k, d] of BLOW[id]) { const b = sk.findBone(n); if (b) add(b, 'rotation', k * (base * (1 + .3 * Math.sin(t * .7)) + amp * (Math.sin(t * w - d) + .4 * Math.sin(t * w * 1.83 - d * 1.6)))); }
+    if (breath === undefined) return; const u = breath * (.5 - .5 * Math.cos(t * 2.5)), c = sk.findBone('chest'); if (!c) return;
+    add(c, 'scaleX', .014 * u); add(c, 'scaleY', .018 * u); for (const b of c.children) { add(b, 'scaleX', -.0138 * u); add(b, 'scaleY', -.0177 * u); }
+  }
+  const hook = id => (p, dt) => { p.speed = speed; const a = p.animationState.getCurrent(0)?.animation?.name; air(id, p.skeleton, dt, id === 'side' ? (/^(battle_idle|ready_stance)$/.test(a) ? 1 : 0) : undefined); p.skeleton.updateWorldTransform(spine.Physics.update); };
+
   const player = new spine.SpinePlayer(el, {
     jsonUrl: BASE + 'hong.json',
     atlasUrl: BASE + 'hong.atlas',
@@ -235,6 +262,7 @@
         const head = sk.findBone('head');
         head.rotation += yaw * 2.5;      // the idle timeline resets it each frame, so this adds a small roll
       }
+      p.speed = speed; air('front', sk, delta, /^(idle|blink|talk)$/.test(p.animationState.getCurrent(0)?.animation?.name) ? .7 : 0);
       sk.updateWorldTransform(spine.Physics.update);
     }
   });
@@ -247,7 +275,7 @@
   }
   const LOOPS = ['idle', 'head_turn'];
   const aimFront = a => camera(player, SHOTS[a] || FRONT, 'idle');
-  const buttons = document.querySelectorAll('.bar button');
+  const buttons = document.querySelectorAll('.bar button[data-a], .bar button[data-e], .bar button[data-m], .bar button[data-f], .bar button[data-o]');
   function mark(a) { buttons.forEach(b => { const on = (b.dataset.a || b.dataset.f || b.dataset.o) === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   function flash(name, sec) {                            // 眼睛、嘴型是疊加的，播放期間亮一下就好
     const b = [...buttons].find(b => (b.dataset.e || b.dataset.m) === name);
@@ -317,7 +345,7 @@
         defaultMix: 0.12,
         backgroundColor: '#f7efe8',
         showControls: false,
-        viewport: shot(NEAR),
+        viewport: shot(NEAR), updateWorldTransform: hook('side'),
         success: () => { fightReady = true; if (pending) fightPlay(pending); pending = null; }
       });
     }
@@ -338,11 +366,11 @@
   };
   function wear(key) {
     const [k, a] = key.split(':'), o = OUTFITS[k];
-    stage.classList.remove('kf', 'fd'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
+    stage.classList.remove('kf', 'fd', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
       o.player = new spine.SpinePlayer(document.getElementById(k), {
         jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
-        backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), success: () => { o.ready = true; wearPlay(k, o.want); }
+        backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);
   }
@@ -356,19 +384,46 @@
   }
   document.querySelectorAll('.bar [data-o]').forEach(b => b.onclick = () => wear(b.dataset.o));
 
-  // 分頁：手機一次顯示一組；打開「移動」「踢技」時先把側面骨架載好
-  const dock = document.getElementById('dock'), tabs = document.querySelectorAll('#tabs [data-t]'), groups = document.querySelectorAll('.group');
-  tabs.forEach((t, i) => t.onclick = () => {
-    dock.classList.remove('closed');
-    tabs.forEach((x, j) => x.classList.toggle('sel', i === j)); groups.forEach((g, j) => g.classList.toggle('sel', i === j));
-    if (i === 3 || i === 4) loadFighter();
-  });
-  document.getElementById('fold').onclick = () => dock.classList.toggle('closed');
+  // 大王、血月惡魔、小怪：畫布版，第一次選到才載入
+  const { ALL, BOSS, DEMON, MOB, ...show } = await import('./lib/boss/show.js');
+  const $ = id => document.getElementById(id), HONG = { hong: ['紅　學院服', '一般'], kf: ['紅　功夫旗袍', '拳腳'], fd: ['紅　羽毛禮服', '法師'] };
+  function chips(box, list, get, set) { box.replaceChildren(...list.map(([v, t]) => { const x = document.createElement('button'); x.textContent = t; x.dataset.v = v; x.onclick = () => { set(v); paint(); }; return x; })); const paint = () => [...box.children].forEach(x => { const on = x.dataset.v === String(get()); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); paint(); return paint; }
+  let who = '', monOn = false, last = 0, paintMoves = () => {};
+  function loop(t) { if (!monOn) return; const d = Math.min(.05, (t - last) / 1000 || 0); last = t; show.tick(d * speed); show.draw(); requestAnimationFrame(loop); }
+  show.onDone(() => paintMoves());
+  async function choose(k) {
+    who = k; const mon = k in ALL, set = mon ? 'mon' : k;
+    $('who').textContent = mon ? k in DEMON ? '血月惡魔' : ALL[k][0] : HONG[k][0]; $('sub').textContent = mon ? k in DEMON ? ALL[k][0] : k in BOSS ? '大王' : '小怪' : HONG[k][1];
+    layout(set); paints.forEach(f => f()); history.replaceState(null, '', '?who=' + k);
+    stage.classList.toggle('mon', mon); stage.classList.toggle('night', k in DEMON);
+    if (!mon) { monOn = false; k === 'hong' ? play('look') : wear(k + ':idle'); return; }
+    mode = 'mon'; stage.classList.add('loading'); await show.init($('mon')); stage.classList.remove('loading'); if (who !== k) return;
+    show.choose(k); paintMoves = chips($('moves'), show.movesOf(k), show.moveNow, show.start);
+    if (!monOn) { monOn = true; requestAnimationFrame(loop); }
+  }
+  const names = o => Object.entries(o).map(([k, v]) => [k, v[0]]), box = n => document.querySelector(`[data-list=${n}]`);
+  const paints = [['hong', [['hong', '學院服'], ['kf', '功夫旗袍'], ['fd', '羽毛禮服']]], ['boss', names(BOSS)], ['demon', [['demon1', '第一型態'], ['demon2', '第二型態'], ['demon3', '最終型態']]], ['mob', names(MOB)]].map(([n, l]) => chips(box(n), l, () => who, choose));
+  chips($('wind'), [[0, '無風'], [1, '微風'], [2, '強風']], () => wind, v => { wind = +v; globalThis.WIND = wind; });
+  chips($('speed'), [[.25, '0.25 倍'], [.5, '0.5 倍'], [1, '1 倍'], [1.5, '1.5 倍']], () => speed, v => { speed = +v; });
+
+  // 分頁：手機一次顯示一組，只列出目前角色用得到的；打開「移動」「踢技」時先把側面骨架載好
+  const dock = $('dock'), groups = [...document.querySelectorAll('.group')], FOLD = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg>';
+  let tab = '角色';
+  function layout(set) {
+    const use = groups.filter(g => g.dataset.w === '*' || g.dataset.w === set); groups.forEach(g => g.classList.toggle('off', !use.includes(g)));
+    if (!use.some(g => g.dataset.t === tab)) tab = '角色';
+    const open = () => { groups.forEach(g => g.classList.toggle('sel', g.dataset.t === tab)); [...$('tabs').children].forEach(x => x.classList.toggle('sel', x.dataset.t === tab)); };
+    $('tabs').replaceChildren(...use.map(g => { const x = document.createElement('button'); x.textContent = x.dataset.t = g.dataset.t; x.onclick = () => { tab = g.dataset.t; dock.classList.remove('closed'); open(); if (/移動|踢技/.test(tab)) loadFighter(); }; return x; }));
+    const f = document.createElement('button'); f.id = 'fold'; f.setAttribute('aria-label', '收起或展開按鈕'); f.innerHTML = FOLD; f.onclick = () => dock.classList.toggle('closed'); $('tabs').append(f); open();
+  }
   new ResizeObserver(() => {
     if (player.skeleton) aimFront(mode);
     if (fightReady) shoot(framed);
     for (const k in OUTFITS) if (OUTFITS[k].ready) wearShoot(k, OUTFITS[k].framed);
   }).observe(stage);
+
+  const q = new URLSearchParams(location.search), k0 = q.get('who') || q.get('b'); choose(k0 in ALL || k0 in HONG ? k0 : 'hong');
+  globalThis.DEMO = { choose, show, player, OUTFITS, fight, wear, play, get fighter() { return fighter; }, wind: v => { wind = v; globalThis.WIND = v; } };
 
   el.addEventListener('click', () => {
     if (!player.animationState) return;

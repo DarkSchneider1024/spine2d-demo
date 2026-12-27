@@ -169,7 +169,7 @@ def sole(R,s):
     ps=[np.array(BW[n]) for n in('hip','thigh_'+s,'shin_'+s,'foot_'+s)]; a=R['hip'];p=ps[0].copy()
     for i,n in enumerate(('thigh_','shin_','foot_')): p=p+rot(a,ps[i+1]-ps[i]); a+=R[n+s]
     y0=OFF[1] if s=='b' else 0; return min((p+rot(a,(dx,-(ps[3][1])+y0)))[1] for dx in((-60,110)))-y0
-anims={}; DP=FP['dp']
+anims={}; BREATH=dict(idle=1.,ready_stance=1.15,crouch=1.); DP=FP['dp']
 def plant(p,name,i):
     """both feet flat on the floor: bend the lower leg until the two soles are level"""
     p=dict(p); R={n:p.get(n,0) for n in ROT}
@@ -272,6 +272,10 @@ def make(name,seq,loop=False,fx=None,arm_f=None,arm_b=None,ring=None,lag=True,hi
     if fx:   # [(t,x,y,scale,rot,alpha)]
         S['fx']=dict(rgba=([dict(time=0,color='ffffff00')] if fx[0][0]>0 else [])+[dict(time=t,color='ffffff%02x'%round(a*255)) for t,_,_,_,_,a in fx])
         B['fx']=dict(translate=[dict(time=t,x=x,y=y) for t,x,y,*_ in fx],scale=[dict(time=q[0],x=q[3],y=q[3]) for q in fx],rotate=[dict(time=q[0],value=q[4]) for q in fx])
+    if name in BREATH:      # 呼吸：胸口起伏帶動肩膀，頭反向抵銷，不會跟著變大
+        br=[.5-.5*math.cos(2*math.pi*t/dur-.35) for t in T]; k=BREATH[name]
+        B['chest']['scale']=[dict(time=r(t,4),x=r(1+.016*k*q,4),y=r(1+.020*k*q,4)) for t,q in zip(T,br)]; B['chest']['translate']=[dict(time=r(t,4),x=0,y=r(5*k*q)) for t,q in zip(T,br)]
+        for n in('head','upper_f','upper_b'): B[n]['scale']=[dict(time=r(t,4),x=r(1/(1+.016*k*q),4),y=r(1/(1+.020*k*q),4)) for t,q in zip(T,br)]
     if c=='fd':
         q=ring or [(0,0,1,0)]
         B['ring']=dict(rotate=[dict(time=t,value=a) for t,a,_,_ in q],scale=[dict(time=t,x=k,y=k) for t,_,k,_ in q])
