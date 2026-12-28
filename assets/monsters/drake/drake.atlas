@@ -1,0 +1,16 @@
+drake.webp
+size:1408,1252
+filter:Linear,Linear
+pma:true
+dk_head
+bounds:2,2,338,488
+dk_head_open
+bounds:344,2,286,487
+dk_wing_near
+bounds:634,2,729,419
+dk_body
+bounds:2,494,986,410
+dk_wing_far
+bounds:992,494,328,370
+ps_ko_drake
+bounds:2,908,1000,340
