@@ -27,3 +27,17 @@ head
 bounds:1457,956,230,318
 feather
 bounds:1695,956,112,92
+
+hong_feather_look.png
+size:764,530
+filter:Linear,Linear
+look
+bounds:0,0,381,530
+look_front
+bounds:383,0,381,530
+
+hong_feather_ko.png
+size:1282,409
+filter:Linear,Linear
+ko
+bounds:0,0,1282,409

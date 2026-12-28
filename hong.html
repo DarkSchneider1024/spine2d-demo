@@ -123,6 +123,7 @@
         <button data-f="jump_up">空中躍起</button>
         <button data-f="crouch">蹲下</button>
         <button data-f="hurt">受擊</button>
+        <button data-f="ko">倒地</button>
         <button data-f="skill_dodge">殘影閃避</button>
         <button data-f="leg_check">提膝格擋</button>
       </div>
@@ -147,6 +148,7 @@
       <div class="bar">
         <button data-o="kf:idle">待機</button>
         <button data-o="kf:ready_stance">功夫架勢</button>
+        <button data-o="kf:look_camera">看鏡頭</button>
         <button data-o="kf:walk">走路</button>
         <button data-o="kf:run">跑步</button>
         <button data-o="kf:jump">跳躍</button>
@@ -154,6 +156,7 @@
         <button data-o="kf:guard">雙手格擋</button>
         <button data-o="kf:leg_check">提膝格擋</button>
         <button data-o="kf:hurt">受擊</button>
+        <button data-o="kf:ko">倒地</button>
         <button data-o="kf:punch">直拳</button>
         <button data-o="kf:rapid_punch">連環拳</button>
         <button data-o="kf:uppercut">上勾拳</button>
@@ -170,12 +173,14 @@
       <div class="bar">
         <button data-o="fd:idle">待機</button>
         <button data-o="fd:ready_stance">施法架勢</button>
+        <button data-o="fd:look_camera">看鏡頭</button>
         <button data-o="fd:walk">走路</button>
         <button data-o="fd:run">跑步</button>
         <button data-o="fd:float_dash">飄行</button>
         <button data-o="fd:jump">跳躍</button>
         <button data-o="fd:dodge">後閃</button>
         <button data-o="fd:hurt">受擊</button>
+        <button data-o="fd:ko">倒地</button>
         <button data-o="fd:cast_bolt">羽光彈</button>
         <button data-o="fd:triple_cast">三連發</button>
         <button data-o="fd:charge">聚氣</button>
@@ -201,7 +206,7 @@
   const stage = document.getElementById('stage');
   const FRONT = [-640, 640, 2340];
   const NEAR = [-640, 620, 2200], KICK = [-700, 1330, 2200];
-  const SHOTS = {
+  const SHOTS = { ko: [-1250, 1250, 1500],
     wave: [-620, 980, 2340], happy: [-690, 690, 2340],
     run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200], leg_check: [-820, 760, 2200],
     front_kick: KICK, atk1_sweep: KICK, atk2_roundhouse: KICK, atk3_axe_launcher: [-700, 1280, 2430], air_kick: [-1250, 1380, 2600], skill_tenzan_kick: [-1250, 1310, 2740],
@@ -339,8 +344,8 @@
   function loadFighter() {
     if (!fighter) {
       fighter = new spine.SpinePlayer(document.getElementById('fight'), {
-        jsonUrl: 'assets/hong_side/hong_side.json',
-        atlasUrl: 'assets/hong_side/hong_side.atlas',
+        jsonUrl: 'assets/hong_side/hong_side.json?v=6',
+        atlasUrl: 'assets/hong_side/hong_side.atlas?v=6',
         animation: 'battle_idle',
         premultipliedAlpha: false,
         defaultMix: 0.12,
@@ -361,27 +366,31 @@
   // 新服裝：功夫紅、羽毛禮服紅，各自一副側面骨架，按到才載入
   const OUTFITS = {
     kf: { path: 'assets/hong_kungfu/hong_kungfu', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-620, 700, 2230],
-      shots: { run: [-900, 800, 2230], jump: [-700, 700, 2560], dodge: [-900, 700, 2230], punch: [-650, 1200, 2230], rapid_punch: [-650, 1300, 2230], uppercut: [-650, 1100, 2700], palm_strike: [-700, 1500, 2230], elbow: [-650, 1150, 2230], side_kick: [-650, 1450, 2230], high_kick: [-650, 1450, 2400], ultimate: [-650, 1800, 2400] } },
+      shots: { ko: [-1250, 1250, 1500], run: [-900, 800, 2230], jump: [-700, 700, 2560], dodge: [-900, 700, 2230], punch: [-650, 1200, 2230], rapid_punch: [-650, 1300, 2230], uppercut: [-650, 1100, 2700], palm_strike: [-700, 1500, 2230], elbow: [-650, 1150, 2230], side_kick: [-650, 1450, 2230], high_kick: [-650, 1450, 2400], ultimate: [-650, 1800, 2400] } },
     fd: { path: 'assets/hong_feather/hong_feather', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-900, 760, 2230],
-      shots: { run: [-1050, 760, 2230], float_dash: [-950, 1150, 2400], jump: [-950, 820, 2650], dodge: [-1150, 760, 2230], cast_bolt: [-900, 2000, 2230], triple_cast: [-900, 1800, 2230], charge: [-950, 900, 2600], victory: [-950, 900, 2500], ultimate: [-950, 2200, 2950] } }
+      shots: { ko: [-1250, 1250, 1500], run: [-1050, 760, 2230], float_dash: [-950, 1150, 2400], jump: [-950, 820, 2650], dodge: [-1150, 760, 2230], cast_bolt: [-900, 2000, 2230], triple_cast: [-900, 1800, 2230], charge: [-950, 900, 2600], victory: [-950, 900, 2500], ultimate: [-950, 2200, 2950] } }
   };
   function wear(key) {
     const [k, a] = key.split(':'), o = OUTFITS[k];
     stage.classList.remove('kf', 'fd', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
       o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        jsonUrl: o.path + '.json?v=6', atlasUrl: o.path + '.atlas?v=6', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
         backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);
   }
   function wearShoot(k, a) { const o = OUTFITS[k]; o.framed = a; camera(o.player, o.shots[a] || o.near, a); }
+  function wearLook(k, a) { const o = OUTFITS[k]; clearTimeout(o.look); o.look = setTimeout(() => { if (mode === 'wear:' + k + ':' + a) o.player.animationState.setAnimation(1, 'look_camera', false).mixDuration = 0; }, 2000); }
   function wearPlay(k, a) {
     const o = OUTFITS[k], st = o.player.animationState, loop = o.loops.includes(a);
+    clearTimeout(o.look); if (st.getCurrent(1)) st.setEmptyAnimation(1, 0.12);
+    if (a === 'look_camera') { wearShoot(k, 'idle'); st.setAnimation(0, 'idle', true); st.setAnimation(1, a, false).mixDuration = 0; return; }
+    if (a === 'idle' || a === 'ready_stance') wearLook(k, a);          // 站著 2 秒：頭轉 45 度看鏡頭
     wearShoot(k, a); st.setAnimation(0, a, loop);
     if (loop) return;
     const back = a === 'victory' ? 'idle' : 'ready_stance';
-    st.addAnimation(0, back, true, 0).listener = { start: () => { if (mode === 'wear:' + k + ':' + a) { mode = 'wear:' + k + ':' + back; mark(k + ':' + back); wearShoot(k, back); } } };
+    st.addAnimation(0, back, true, 0).listener = { start: () => { if (mode === 'wear:' + k + ':' + a) { mode = 'wear:' + k + ':' + back; mark(k + ':' + back); wearLook(k, back); wearShoot(k, back); } } };
   }
   document.querySelectorAll('.bar [data-o]').forEach(b => b.onclick = () => wear(b.dataset.o));
 

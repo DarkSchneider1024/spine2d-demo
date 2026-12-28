@@ -89,8 +89,6 @@ hs_spin
 bounds:0,0,640,640
 hs_back
 bounds:644,0,327,630
-look
-bounds:975,0,336,601
 sf_torso_air
 bounds:1315,0,414,595
 hs_front
@@ -187,3 +185,17 @@ head
 bounds:490,0,366,611
 hair_front
 bounds:858,0,366,611
+
+hong_side_look.png
+size:806,757
+filter:Linear,Linear
+look
+bounds:0,0,402,757
+look_front
+bounds:404,0,402,757
+
+hong_side_ko.png
+size:1293,280
+filter:Linear,Linear
+ko
+bounds:0,0,1293,280

@@ -33,3 +33,17 @@ head
 bounds:0,1520,233,336
 hipfill
 bounds:241,1520,130,124
+
+hong_kungfu_look.png
+size:824,477
+filter:Linear,Linear
+look
+bounds:0,0,411,477
+look_front
+bounds:413,0,411,477
+
+hong_kungfu_ko.png
+size:1293,304
+filter:Linear,Linear
+ko
+bounds:0,0,1293,304
