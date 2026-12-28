@@ -30,7 +30,7 @@ m_goblin_leg_b
 bounds:179,1557,232,365
 m_goblin_leg_f
 bounds:415,1557,224,365
-m_goblin_arm_b
+m_goblin_arm_b0
 bounds:643,1557,350,340
 m_goblin_head
 bounds:997,1557,354,286

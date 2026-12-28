@@ -73,7 +73,7 @@
 </div>
 <script>
 (async () => {
-  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=5', cv = $('cv');
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=6', cv = $('cv');
   const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
   const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
   let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
