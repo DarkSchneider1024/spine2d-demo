@@ -1,5 +1,5 @@
 wxb.webp
-size:1156,1196
+size:1112,1008
 filter:Linear,Linear
 pma:true
 m_werewolf_leg_f
@@ -12,11 +12,9 @@ m_werewolf_torso
 bounds:743,2,241,360
 ps_ko_werewolf
 bounds:2,392,1000,319
-gr_hood
-bounds:2,715,239,300
 m_werewolf_head
-bounds:245,715,302,289
+bounds:2,715,302,289
 m_werewolf_arm_b
-bounds:551,715,341,272
+bounds:308,715,341,272
 gr_xbow
-bounds:2,1019,300,172
+bounds:653,715,300,172

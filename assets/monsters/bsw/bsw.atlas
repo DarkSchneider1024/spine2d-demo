@@ -1,8 +1,8 @@
 bsw.webp
-size:1124,1456
+size:1096,1456
 filter:Linear,Linear
 pma:true
-m_skeleton_arm_b
+m_skeleton_arm_b0
 bounds:2,2,353,425
 m_skeleton_arm_f
 bounds:359,2,165,389
@@ -14,7 +14,7 @@ m_skeleton_leg_b
 bounds:2,431,223,364
 ps_ko_skeleton
 bounds:2,799,1000,351
-gr_hood
-bounds:2,1154,239,300
+gr_dagger
+bounds:2,1154,95,300
 m_skeleton_head
-bounds:245,1154,193,256
+bounds:101,1154,193,256

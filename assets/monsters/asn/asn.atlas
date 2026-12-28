@@ -1,5 +1,5 @@
 asn.webp
-size:1140,1020
+size:1096,1020
 filter:Linear,Linear
 pma:true
 m_werewolf_leg_f
@@ -13,10 +13,8 @@ bounds:743,2,241,360
 ps_ko_werewolf
 bounds:2,392,1000,319
 gr_dagger
-bounds:1006,392,95,300
-gr_hood
-bounds:2,715,239,300
+bounds:2,715,95,300
 m_werewolf_head
-bounds:245,715,302,289
+bounds:101,715,302,289
 m_werewolf_arm_b
-bounds:551,715,341,272
+bounds:407,715,341,272
