@@ -1,0 +1,14 @@
+q_front.webp
+size:1208,1408
+filter:Linear,Linear
+pma:true
+fr_body
+bounds:2,2,708,548
+fr_wing_l
+bounds:2,554,573,432
+fr_wing_r
+bounds:579,554,574,432
+fr_head_open
+bounds:2,990,262,415
+fr_head
+bounds:268,990,237,392
