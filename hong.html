@@ -344,8 +344,8 @@
   function loadFighter() {
     if (!fighter) {
       fighter = new spine.SpinePlayer(document.getElementById('fight'), {
-        jsonUrl: 'assets/hong_side/hong_side.json?v=6',
-        atlasUrl: 'assets/hong_side/hong_side.atlas?v=6',
+        jsonUrl: 'assets/hong_side/hong_side.json',
+        atlasUrl: 'assets/hong_side/hong_side.atlas',
         animation: 'battle_idle',
         premultipliedAlpha: false,
         defaultMix: 0.12,
@@ -375,7 +375,7 @@
     stage.classList.remove('kf', 'fd', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
       o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json?v=6', atlasUrl: o.path + '.atlas?v=6', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
         backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);
