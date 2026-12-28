@@ -165,7 +165,7 @@
         <button data-o="kf:elbow">肘擊</button>
         <button data-o="kf:side_kick">側踢</button>
         <button data-o="kf:high_kick">高踢</button>
-        <button data-o="kf:ultimate">大招</button>
+        <button data-g="h_kungfu/ult">大招　百烈虎拳波（遊戲畫面）</button>
         <button data-o="kf:victory">抱拳勝利</button>
       </div>
     </section>
@@ -186,7 +186,8 @@
         <button data-o="fd:triple_cast">三連發</button>
         <button data-o="fd:charge">聚氣</button>
         <button data-o="fd:feather_shield">羽毛護盾</button>
-        <button data-o="fd:ultimate">羽毛風暴</button>
+        <button data-g="h_feather/charge">集氣砲（遊戲畫面）</button>
+        <button data-g="h_feather/ult">大招　羽化萬劍（遊戲畫面）</button>
         <button data-o="fd:victory">勝利</button>
       </div>
     </section>
@@ -394,6 +395,10 @@
     st.addAnimation(0, back, true, 0).listener = { start: () => { if (mode === 'wear:' + k + ':' + a) { mode = 'wear:' + k + ':' + back; mark(k + ':' + back); wearLook(k, back); wearShoot(k, back); } } };
   }
   document.querySelectorAll('.bar [data-o]').forEach(b => b.onclick = () => wear(b.dataset.o));
+  // 帶特效的招式直接播遊戲本身的畫面，看到的就跟遊戲裡一樣；按其他動作就收起來
+  const GAME = /^(localhost|127\.)/.test(location.hostname) ? 'http://127.0.0.1:8767/index.html' : 'https://games.carrot-atelier.online/games/hong-plaza/index.html'; let gf = null;
+  const shut = () => { gf?.remove(); gf = null; document.querySelectorAll('.bar [data-g]').forEach(b => b.classList.remove('on')); };
+  document.querySelectorAll('.bar button').forEach(b => { if (!b.dataset.g) b.addEventListener('click', shut); else b.onclick = () => { shut(); buttons.forEach(q => q.classList.remove('on')); b.classList.add('on'); gf = document.createElement('iframe'); gf.title = '遊戲畫面'; gf.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#120408;z-index:20'; gf.src = GAME + '?demo=' + b.dataset.g; stage.appendChild(gf); }; });
 
   // 大王、血月惡魔、小怪：畫布版，第一次選到才載入
   const { ALL, BOSS, DEMON, MOB, ...show } = await import('./lib/boss/show.js');
