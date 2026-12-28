@@ -123,7 +123,8 @@
         <button data-f="jump_up">空中躍起</button>
         <button data-f="crouch">蹲下</button>
         <button data-f="hurt">受擊</button>
-        <button data-f="ko">倒地</button>
+        <button data-f="ko">倒地（黑鞋）</button>
+        <button data-f="ko_red">倒地（紅鞋）</button>
         <button data-f="skill_dodge">殘影閃避</button>
         <button data-f="leg_check">提膝格擋</button>
       </div>
@@ -206,7 +207,7 @@
   const stage = document.getElementById('stage');
   const FRONT = [-640, 640, 2340];
   const NEAR = [-640, 620, 2200], KICK = [-700, 1330, 2200];
-  const SHOTS = { ko: [-1250, 1250, 1500],
+  const SHOTS = { ko: [-1250, 1250, 1500], ko_red: [-1250, 1250, 1500],
     wave: [-620, 980, 2340], happy: [-690, 690, 2340],
     run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200], leg_check: [-820, 760, 2200],
     front_kick: KICK, atk1_sweep: KICK, atk2_roundhouse: KICK, atk3_axe_launcher: [-700, 1280, 2430], air_kick: [-1250, 1380, 2600], skill_tenzan_kick: [-1250, 1310, 2740],

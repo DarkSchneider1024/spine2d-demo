@@ -199,3 +199,9 @@ size:1293,280
 filter:Linear,Linear
 ko
 bounds:0,0,1293,280
+
+hong_side_ko_red.png
+size:1293,280
+filter:Linear,Linear
+ko_red
+bounds:0,0,1293,280
