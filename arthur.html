@@ -2,94 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>亞瑟 Spine 動作檢查</title>
+<meta http-equiv="refresh" content="0; url=knights.html#c=arthur">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/spine-player.css">
-<script src="lib/spine-player.min.js"></script>
-<style>
-  :root { --bg: #e9ecf2; --ink: #1f2a44; --soft: #5d6780; --blue: #24449c; --line: #c6cddc; --panel: #f8f9fc; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: system-ui, "Noto Sans TC", sans-serif; }
-  button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
-  button { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  #app { height: 100vh; height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
-  #stage { position: relative; min-height: 0; overflow: hidden; }
-  #player { position: absolute; inset: 0; }
-  h1 { position: absolute; z-index: 2; left: 16px; top: calc(12px + env(safe-area-inset-top)); margin: 0; font-size: 20px; pointer-events: none; }
-  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
-  #ref { position: absolute; z-index: 2; right: 12px; top: calc(12px + env(safe-area-inset-top)); width: min(34vw, 300px); margin: 0; background: #d6d6d6; border-radius: 12px; overflow: hidden; }
-  #ref video { display: block; width: 100%; } #ref figcaption { padding: 5px 10px; font-size: 13px; background: var(--panel); }
-  #dock { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
-  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .row > span { flex: 0 0 42px; font-size: 14px; color: var(--soft); }
-  .row button { height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; white-space: nowrap; }
-  .row .on { background: var(--blue); border-color: var(--blue); color: #fff; }
-  #t { flex: 1 1 140px; min-width: 0; accent-color: var(--blue); height: 28px; }
-  #msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
-  @media (hover: hover) { .row button:not(.on):hover { border-color: var(--blue); color: var(--blue); } }
-  @media (min-width: 900px) { #app { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 330px; } #dock { border-top: 0; border-left: 1px solid var(--line); align-content: start; gap: 18px; padding: 18px; } .row > span { flex-basis: 100%; } #t { flex-basis: 100%; } }
-</style>
 </head>
-<body>
-<div id="app">
-  <div id="stage"><div id="player"></div><div id="msg">載入中…</div>
-    <h1>亞瑟<small id="info"></small></h1>
-    <figure id="ref" hidden><video muted loop playsinline autoplay></video><figcaption>參考動作（Gemini）</figcaption></figure>
-  </div>
-  <div id="dock">
-    <div class="row" id="acts"><span>動作</span><button data-v="idle">待機</button><button data-v="walk">走路</button><button data-v="slash">揮劍</button></div>
-    <div class="row" id="skins"><span>服裝</span><button data-v="royal">華麗版</button><button data-v="body">素體</button><button data-v="arms">素體＋華麗手臂</button><button data-v="legs">素體＋華麗腿</button><button data-v="chest">華麗版＋素體手臂</button></div>
-    <div class="row"><span>播放</span><button id="pp">暫停</button><button id="prev">上一格</button><button id="next">下一格</button><button id="slow">慢動作</button><input id="t" type="range" min="0" max="1" step="0.001" value="0" aria-label="動作時間"></div>
-    <div class="row"><span>顯示</span><button id="bones">骨頭</button><button id="refb" class="on">參考影片</button></div>
-  </div>
-</div>
-<script>
-const $ = id => document.getElementById(id), q = new URLSearchParams(location.hash.slice(1));
-let act = q.get('a') || 'walk', skin = q.get('s') || 'royal', paused = false, slow = false, showRef = true, P;
-const ARM = /^(upperarm|forearm|hand)-/, LEG = /^(thigh|shin|foot)-/;
-const pick = { royal: () => 'royal', body: () => 'body', arms: n => ARM.test(n) ? 'royal' : 'body', legs: n => LEG.test(n) ? 'royal' : 'body', chest: n => ARM.test(n) ? 'body' : 'royal' };
-const track = () => P.animationState.getCurrent(0);
-function mark() {
-  for (const [id, v] of [['acts', act], ['skins', skin]]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }
-  history.replaceState(null, '', '#a=' + act + '&s=' + skin);
-}
-function setSkin(v) {
-  skin = v; const d = P.skeleton.data, S = new spine.Skin('mix');
-  S.addSkin(d.findSkin('default'));
-  d.slots.forEach((s, i) => { const a = d.findSkin('arthur-' + pick[v](s.name)).getAttachment(i, s.name); if (a) S.setAttachment(i, s.name, a); });
-  P.skeleton.setSkin(S); P.skeleton.setSlotsToSetupPose(); P.animationState.apply(P.skeleton); mark();
-}
-function setAct(v) {
-  act = v; P.animationState.setAnimation(0, v, true); P.skeleton.setToSetupPose(); mark();
-  const r = $('ref'), vid = r.querySelector('video'); r.hidden = !showRef || v === 'idle';
-  if (v !== 'idle') { vid.src = 'assets/arthur/ref_' + v + '.mp4'; vid.play().catch(() => {}); }
-}
-function pause(v) { paused = v; $('pp').textContent = v ? '播放' : '暫停'; const vid = $('ref').querySelector('video'); v ? vid.pause() : vid.play().catch(() => {}); }
-function step(d) { pause(true); const k = track(), D = k.animation.duration; k.trackTime = ((k.trackTime + d / 24) % D + D) % D; }
-P = new spine.SpinePlayer($('player'), {
-  jsonUrl: 'assets/arthur/arthur.json', atlasUrl: 'assets/arthur/arthur.atlas', animation: 'idle', skin: 'arthur-royal',
-  premultipliedAlpha: true, alpha: true, backgroundColor: '#00000000', showControls: false, showLoading: false, preserveDrawingBuffer: true,
-  viewport: { x: -1320, y: -90, width: 3000, height: 3000, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
-  success() {
-    $('msg').remove(); P.animationState.data.defaultMix = 0; setAct(act); setSkin(skin); P.play(); window.READY = true;
-    if (q.has('t')) { pause(true); track().trackTime = +q.get('t'); }
-  },
-  error(p, m) { $('msg').textContent = '載入失敗：' + m; },
-  frame() {
-    if (!window.READY) return; P.speed = 1; P.animationState.timeScale = paused ? 0 : slow ? .25 : 1;
-    const k = track(), D = k.animation.duration, t = k.trackTime % D; if (document.activeElement !== $('t') || !paused) $('t').value = t / D;
-    $('info').textContent = t.toFixed(2) + ' / ' + D.toFixed(2) + ' 秒';
-  }
-});
-$('acts').onclick = e => e.target.dataset.v && (setAct(e.target.dataset.v), pause(false));
-$('skins').onclick = e => e.target.dataset.v && setSkin(e.target.dataset.v);
-$('pp').onclick = () => pause(!paused); $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
-$('slow').onclick = e => { slow = !slow; e.target.classList.toggle('on', slow); $('ref').querySelector('video').playbackRate = slow ? .25 : 1; };
-$('t').oninput = e => { pause(true); track().trackTime = e.target.value * track().animation.duration; };
-$('bones').onclick = e => { const on = e.target.classList.toggle('on'); P.config.debug = { bones: on, regions: false, meshes: false, bounds: false, paths: false, clipping: false, points: false, hulls: false }; };
-$('refb').onclick = e => { showRef = !showRef; e.target.classList.toggle('on', showRef); $('ref').hidden = !showRef || act === 'idle'; };
-</script>
-</body>
+<body><a href="knights.html#c=arthur">前往圓桌騎士動作檢查</a></body>
 </html>
