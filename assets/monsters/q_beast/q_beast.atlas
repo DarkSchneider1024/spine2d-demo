@@ -1,6 +1,12 @@
 q_beast.webp
-size:1092,1004
+size:1732,1652
 filter:Linear,Linear
 pma:true
 siege_beast
 bounds:2,2,892,1000
+ps_beast_throw
+bounds:898,2,730,667
+ps_beast_roar
+bounds:2,1006,598,641
+ps_beast_down
+bounds:604,1006,859,553

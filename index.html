@@ -30,6 +30,11 @@
   #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #name { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 20px; line-height: 1.3; pointer-events: none; }
   #name small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050204; display: none; }
+  .game #game { display: block; } .game #cv, .game #name, .game #bar, .game #bones, .game #back { display: none !important; }
+  #mode { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  #mode button { height: 40px; padding: 0 12px; border: 0; background: none; font-size: 14px; } #mode .on { background: var(--red); color: #fff; }
+  #snd { display: none; } .game #snd { display: inline-block; }
   #msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
   #dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); max-height: 42dvh; overflow-y: auto; }
   #ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -55,20 +60,20 @@
 <div id="app">
   <nav id="cats" aria-label="分類"></nav>
   <div id="list" aria-label="角色"></div>
-  <main id="stage"><canvas id="cv"></canvas><h1 id="name"></h1><div id="msg">載入中</div></main>
+  <main id="stage"><canvas id="cv"></canvas><h1 id="name"></h1><div id="msg">載入中</div><iframe id="game" title="遊戲畫面" allow="autoplay; fullscreen"></iframe><div id="mode" role="group" aria-label="顯示方式"><button data-m="game">遊戲畫面</button><button data-m="bone">骨架動作</button></div></main>
   <section id="dock" aria-label="動作">
     <div id="ctl">
       <input id="bar" type="range" min="0" max="1" step="0.0001" value="0" aria-label="動作進度">
       <button class="b" id="play">暫停</button><button class="b" id="back" aria-label="往前一格">前一格</button><button class="b" id="fwd" aria-label="往後一格">後一格</button>
       <button class="b" data-sp="1">原速</button><button class="b" data-sp="0.5">半速</button><button class="b" data-sp="0.2">慢動作</button>
-      <button class="b" id="auto">連播全部動作</button><button class="b" id="bones">顯示骨頭</button>
+      <button class="b" id="auto">連播全部動作</button><button class="b" id="bones">顯示骨頭</button><button class="b" id="snd">開聲音</button>
     </div>
     <div id="acts"></div>
   </section>
 </div>
 <script>
 (async () => {
-  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=3', cv = $('cv');
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=4', cv = $('cv');
   const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
   const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
   let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
@@ -78,7 +83,7 @@
   const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
   { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
   function list(c) {
-    if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" loading="lazy">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
+    if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" onerror="const n=(+this.dataset.r||0)+1;if(n<5){this.dataset.r=n;setTimeout(()=>this.src=this.src.split(&#96;&r=&#96;)[0]+&#96;&r=&#96;+n,n*600)}">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
     for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   async function load(id) {
@@ -90,10 +95,17 @@
     if (!cache[m.id]) $('msg').textContent = '載入中'; let d; try { d = await load(m.id); } catch (e) { if (k === token) $('msg').textContent = '載入失敗，請重新整理'; throw e; } if (k !== token) return; $('msg').textContent = '';
     cur = m; sk = new spine.Skeleton(d); cam = null; $('acts').replaceChildren(...m.a.map(x => { const b = el('button', '', x.n); b.dataset.a = x.id; b.onclick = () => { auto = false; $('auto').classList.remove('on'); go(x.id); }; return b; })); go(m.a.some(x => x.id === a) ? a : m.a[0].id);
   }
-  function go(a) { act = cur.a.find(x => x.id === a); st = sk.data.findAnimation(a); t = 0; gap = 0; setPlay(true); for (const b of $('acts').children) b.classList.toggle('on', b.dataset.a === a); history.replaceState(null, '', '#' + cur.id + '/' + a); }
-  function setPlay(v) { playing = v; $('play').textContent = v ? '暫停' : '播放'; }
-  function setSpeed(v) { speed = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); }
-  const step = n => { if (!act) return; setPlay(false); const N = Math.round(act.d * 30); t = ((Math.round(t * 30) + n + N + 1) % (N + 1)) / 30; };
+  // 遊戲畫面：嵌入真的遊戲（關卡、特效都是遊戲本身的），換動作只送訊息過去
+  const GAME = /^(localhost|127\.)/.test(location.hostname) ? 'http://127.0.0.1:8767/index.html' : 'https://games.carrot-atelier.online/games/hong-plaza/index.html', gf = $('game'), tell = o => gf.contentWindow?.postMessage(o, '*');
+  let mode = localStorage.getItem('spine-demo-mode') || 'game', ready = false, sound = 0;
+  const pace = () => tell({ hongSpeed: playing ? speed : 0 }), stage = () => { if (mode !== 'game' || !act) return; const s = cur.id + '/' + act.id; if (!gf.src) gf.src = GAME + '?demo=' + s; else if (ready) { tell({ hong: s }); pace(); } };
+  addEventListener('message', e => { if (e.source !== gf.contentWindow) return; if (e.data?.hongReady) { ready = true; stage(); if (sound) tell({ hongSound: 1 }); } });
+  function setMode(m) { mode = m; try { localStorage.setItem('spine-demo-mode', m); } catch {} document.body.classList.toggle('game', m === 'game'); document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); if (m === 'game') stage(); else { tell({ hongSpeed: 0, hongSound: 0 }); sound = 0; $('snd').textContent = '開聲音'; cam = null; t = 0; } }
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m)); $('snd').onclick = () => { sound = 1 - sound; $('snd').textContent = sound ? '關聲音' : '開聲音'; tell({ hongSound: sound }); };
+  function go(a) { act = cur.a.find(x => x.id === a); st = sk.data.findAnimation(a); t = 0; gap = 0; setPlay(true); for (const b of $('acts').children) b.classList.toggle('on', b.dataset.a === a); history.replaceState(null, '', '#' + cur.id + '/' + a); stage(); }
+  function setPlay(v) { playing = v; $('play').textContent = v ? '暫停' : '播放'; pace(); }
+  function setSpeed(v) { speed = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); pace(); }
+  const step = n => { if (!act) return; setPlay(false); if (mode === 'game') return n > 0 ? tell({ hongStep: 1 }) : stage(); const N = Math.round(act.d * 30); t = ((Math.round(t * 30) + n + N + 1) % (N + 1)) / 30; };
   $('play').onclick = () => setPlay(!playing); $('back').onclick = () => step(-1); $('fwd').onclick = () => step(1); $('bar').oninput = e => { setPlay(false); t = e.target.value * act.d; };
   document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp)); setSpeed(1);
   $('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); if (auto) go(cur.a[0].id); }; $('bones').onclick = () => { showBones = !showBones; $('bones').classList.toggle('on', showBones); };
@@ -113,12 +125,12 @@
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (sk && st && act) {
-      if (playing) { if (gap > 0) { if ((gap -= dt) <= 0) { if (auto) { const j = cur.a.indexOf(act); go(cur.a[(j + 1) % cur.a.length].id); } else t = 0; } } else { t += dt * speed; if (t >= act.d) { if (act.loop && !(auto && ++loop.n >= 2)) t %= act.d; else { t = act.d; gap = .35; loop.n = 0; } } } }
-      frame(dt); draw(); if (document.activeElement !== $('bar') || playing) $('bar').value = t / act.d; const s = `${act.n}　${t.toFixed(2)} / ${act.d.toFixed(2)} 秒`; if (loop.s !== s) { loop.s = s; $('name').innerHTML = `${cur.n}<small>${s}</small>`; }
+      if (playing) { if (gap > 0) { if ((gap -= dt) <= 0) { if (auto && !(mode === 'game' && (loop.w = (loop.w || 0) + 1) < 3)) { loop.w = 0; const j = cur.a.indexOf(act); go(cur.a[(j + 1) % cur.a.length].id); } else t = 0; } } else { t += dt * speed; if (t >= act.d) { if (act.loop && !(auto && ++loop.n >= 2)) t %= act.d; else { t = act.d; gap = .35; loop.n = 0; } } } }
+      if (mode === 'game') { if (playing && t >= act.d - .001 && gap > 0 && !auto) gap = 0, t = 0; return requestAnimationFrame(loop); } frame(dt); draw(); if (document.activeElement !== $('bar') || playing) $('bar').value = t / act.d; const s = `${act.n}　${t.toFixed(2)} / ${act.d.toFixed(2)} 秒`; if (loop.s !== s) { loop.s = s; $('name').innerHTML = `${cur.n}<small>${s}</small>`; }
     } requestAnimationFrame(loop);
   } loop.n = 0; requestAnimationFrame(loop);
   window.VIEW = { all, pick, load, set: (a, x) => { go(a); setPlay(false); t = x * act.d; cam = null; frame(1); draw(); }, bg: 0, cv };
-  const [i, a] = location.hash.slice(1).split('/'); await pick(i, a); addEventListener('hashchange', () => { const [i, a] = location.hash.slice(1).split('/'); if (cur && (i !== cur.id || a !== act.id)) pick(i, a); });
+  setMode(mode); const [i, a] = location.hash.slice(1).split('/'); await pick(i, a); addEventListener('hashchange', () => { const [i, a] = location.hash.slice(1).split('/'); if (cur && (i !== cur.id || a !== act.id)) pick(i, a); });
 })();
 </script>
 </body>

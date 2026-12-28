@@ -7,6 +7,12 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',headless=True); g=b.new_page(viewport={'width':1280,'height':720}); er=[]
     g.on('pageerror',lambda e:er.append(str(e)[:300]))
     g.goto('http://127.0.0.1:8768/index.html'); [g.wait_for_timeout(500) for _ in range(80) if not g.evaluate('!!(window.GAME&&GAME.mode==="title")')]
+    n=-1
+    for _ in range(60):   # 等所有圖都載完（數量連續不變）才開始錄
+        m=g.evaluate("Object.keys(API().IMG).length"); k=k+1 if m==n else 0; n=m
+        if k>=6: break
+        g.wait_for_timeout(300)
+    print('圖',n)
     g.evaluate("""()=>{ GAME.test=1; window.requestAnimationFrame=()=>0; }"""); g.wait_for_timeout(100)
     for f in ('rec.js','sim.js'): g.evaluate((S/'spn'/f).read_text(encoding='utf-8')+';0')
     g.evaluate('REC.init()'); kinds={x.split(':')[0] for x in L}

@@ -1,5 +1,5 @@
 soldier.webp
-size:1164,1396
+size:1344,1436
 filter:Linear,Linear
 pma:true
 s_wind
@@ -8,11 +8,13 @@ s_thrust
 bounds:2,548,729,541
 s_top
 bounds:735,548,378,415
+ps_ko_soldier
+bounds:2,1093,1000,339
 s_leg_near_5cba
-bounds:2,1093,74,299
+bounds:1006,1093,74,299
 s_leg_near_6878
-bounds:80,1093,74,299
+bounds:1084,1093,74,299
 s_leg_far_8e26
-bounds:158,1093,77,249
+bounds:1162,1093,77,249
 s_leg_far_682c
-bounds:239,1093,77,249
+bounds:1243,1093,77,249

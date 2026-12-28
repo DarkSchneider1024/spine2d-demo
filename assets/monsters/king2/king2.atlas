@@ -1,5 +1,5 @@
 king2.webp
-size:1732,2000
+size:1836,1940
 filter:Linear,Linear
 pma:true
 t_body
@@ -12,6 +12,14 @@ t_ll
 bounds:2,720,337,622
 t_cape
 bounds:343,720,506,436
+wl_king2_f_51f7
+bounds:853,720,158,420
+wl_king2_f_823b
+bounds:1015,720,158,420
+wl_king2_n_dbc8
+bounds:1177,720,170,420
+wl_king2_n_a447
+bounds:1351,720,170,420
 ps_ko_king2
 bounds:2,1346,1000,380
 t_ar_u
@@ -21,8 +29,8 @@ bounds:1228,1346,179,294
 t_ar_f
 bounds:1411,1346,167,291
 t_al_f
-bounds:2,1730,170,266
+bounds:1582,1346,170,266
 t_ar_h
-bounds:176,1730,146,205
+bounds:2,1730,146,205
 t_al_h
-bounds:326,1730,132,199
+bounds:152,1730,132,199

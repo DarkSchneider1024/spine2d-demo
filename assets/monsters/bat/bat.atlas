@@ -31,3 +31,10 @@ bat_fly_09bc
 bounds:2,1126,711,558
 bat_fly_b483
 bounds:717,1126,711,558
+
+bat_3.webp
+size:2048,392
+filter:Linear,Linear
+pma:true
+ps_ko_bat
+bounds:2,2,1000,387

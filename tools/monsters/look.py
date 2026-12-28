@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw,ImageFont
 D='C:/GitRoot/CarrotStudio/spine2d-demo/assets/monsters/'; o=sys.argv[1]; th='--thumb' in sys.argv; L=[a for a in sys.argv[2:] if a[0]!='-']; F=ImageFont.truetype('C:/Windows/Fonts/msjh.ttc',15)
 with sync_playwright() as p:
-    b=p.chromium.launch(channel='chrome',headless=True); g=b.new_page(viewport={'width':1100,'height':620}); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:300])); g.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
+    b=p.chromium.launch(channel='chrome',headless=True); g=b.new_page(viewport={'width':1100,'height':620}); g.add_init_script("localStorage.setItem('spine-demo-mode','bone')"); er=[]; g.on('pageerror',lambda e:er.append(str(e)[:300])); g.on('console',lambda m:er.append(m.text[:200]) if m.type=='error' else None)
     g.goto('http://127.0.0.1:8769/index.html'); g.wait_for_function('window.VIEW&&VIEW.all',timeout=20000); g.wait_for_timeout(500); g.evaluate("document.querySelector('#app').style.gridTemplate='0px 1fr / 0px 1fr 0px';document.querySelectorAll('#cats,#list,#dock').forEach(e=>e.style.display='none');document.querySelector('#stage').style.gridArea='2/2'"); 
     ids=g.evaluate('VIEW.all.filter(m=>!m.off).map(m=>[m.id,m.a.map(a=>a.id)])'); A=dict(ids); jobs=[]
     for a in (L or [i for i,_ in ids]):

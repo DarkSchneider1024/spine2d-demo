@@ -1,5 +1,5 @@
 drake.webp
-size:1408,1252
+size:1488,1432
 filter:Linear,Linear
 pma:true
 dk_head
@@ -14,3 +14,19 @@ dk_wing_far
 bounds:992,494,328,370
 ps_ko_drake
 bounds:2,908,1000,340
+dk_leg_nf_l
+bounds:1006,908,171,192
+dk_leg_nh_l
+bounds:1181,908,159,179
+dk_leg_nh_u
+bounds:1344,908,101,177
+dk_leg_nf_u
+bounds:2,1252,157,175
+dk_leg_ff_l
+bounds:163,1252,151,138
+dk_leg_fh_l
+bounds:318,1252,119,135
+dk_leg_ff_u
+bounds:441,1252,89,104
+dk_leg_fh_u
+bounds:534,1252,91,81
