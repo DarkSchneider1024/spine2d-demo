@@ -1,0 +1,10 @@
+bird.webp
+size:536,516
+filter:Linear,Linear
+pma:true
+b_wing_d
+bounds:2,2,243,255
+b_wing
+bounds:249,2,243,255
+b_body
+bounds:2,261,338,250

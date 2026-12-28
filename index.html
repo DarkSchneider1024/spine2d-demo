@@ -3,435 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>紅與對手們 Spine 2D 展示</title>
-<link rel="stylesheet" href="lib/spine-player.css">
+<script>if (/[?&](who|b)=/.test(location.search)) location.replace('hong.html' + location.search);</script>
+<title>Spine 動作檢查：紅・惡魔來襲的廣場</title>
+<link rel="icon" href="data:,">
 <script src="lib/spine-player.min.js"></script>
 <style>
   :root { --bg: #f7efe8; --ink: #33282a; --soft: #75666a; --red: #8c1c24; --line: #dccdc2; --panel: #fffaf6; }
+  * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, "Noto Sans TC", sans-serif; color: var(--ink); }
-  button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
-  #wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-  #stage { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; touch-action: none; }
-  #player, #fight, #kf, #fd, #mon { position: absolute; inset: 0; overflow: hidden; }
-  #fight, #kf, #fd, #mon { visibility: hidden; }
-  #stage.fighting #player, #stage.outfit #fight { visibility: hidden; }
-  #stage.mon > div { visibility: hidden !important; }
-  #stage.mon #mon { visibility: visible; width: 100%; height: 100%; }
-  #stage.night #name { color: #fbe9e2; } #stage.night #name small { color: #d9b9b4; }
-  #wait { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: var(--soft); } #stage.loading #wait { display: flex; }
-  #stage.fighting:not(.outfit) #fight, #stage.kf #kf, #stage.fd #fd { visibility: visible; }
-  #stage .spine-player { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #stage canvas { display: block; width: 100% !important; height: 100% !important; }
-  #name { position: absolute; left: 16px; top: calc(12px + env(safe-area-inset-top)); z-index: 2; margin: 0; font-size: 22px; line-height: 1.2; pointer-events: none; }
-  #name small { display: block; font-size: 12px; font-weight: 400; color: var(--soft); }
-
-  /* 手機：底部一排分頁，一次只看一組動作 */
-  #dock { background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  #tabs { display: flex; padding: 0 6px; }
-  #tabs button { flex: 1; min-width: 0; height: 46px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 15px; color: var(--soft); }
-  #tabs button.sel { color: var(--red); font-weight: 700; border-color: var(--red); }
-  #fold { flex: 0 0 44px !important; }
-  #fold svg { display: block; margin: auto; transition: transform .2s; }
-  #dock.closed #fold svg { transform: rotate(180deg); }
-  #dock.closed .group { display: none; }
-  .group h2 { display: none; }
-  .group h2.keep { display: block; margin: 8px 12px 0; font-size: 12px; color: var(--soft); font-weight: 600; } .one .bar { grid-template-rows: 42px; padding: 6px 10px 8px; }
-  .group.off, #tabs button.off { display: none !important; }
-  .group { display: none; }
-  .group.sel { display: block; }
-  .bar { display: grid; grid-template-rows: repeat(2, 42px); grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 7px; padding: 10px 10px 12px; overflow-x: auto; scrollbar-width: none; }
-  .bar::-webkit-scrollbar { display: none; }
-  .bar button { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
-  .bar button.on { background: var(--red); color: #fff; border-color: var(--red); }
-  @media (hover: hover) { .bar button:not(.on):hover { border-color: var(--red); color: var(--red); } }
-
-  /* 平板、桌機、手機橫放：按鈕移到右側，全部分組列出 */
-  @media (min-width: 720px), (min-width: 560px) and (orientation: landscape) {
-    #wrap { flex-direction: row; }
-    #dock { flex: 0 0 clamp(250px, 32vw, 340px); box-sizing: border-box; border-top: 0; border-left: 1px solid var(--line); overflow-y: auto; padding: 6px 18px 18px; }
-    #tabs { display: none; }
-    .group, .group.sel, #dock.closed .group { display: block; }
-    .group h2, .group h2.keep { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 8px; color: var(--red); }
-    .bar { display: flex; flex-wrap: wrap; gap: 7px; padding: 0; overflow: visible; }
-    .bar button { height: 38px; padding: 0 10px; font-size: 14px; }
+  button, a, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #app { height: 100vh; height: 100dvh; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #cats { display: flex; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 0; overflow-x: auto; scrollbar-width: none; background: var(--panel); }
+  #cats::-webkit-scrollbar, #list::-webkit-scrollbar { display: none; }
+  #cats button, #cats a { flex: none; height: 42px; line-height: 38px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-size: 15px; white-space: nowrap; text-decoration: none; }
+  #cats .on { color: var(--red); font-weight: 700; border-color: var(--red); }
+  #list { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .card { flex: none; width: 86px; padding: 0 0 5px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; overflow: hidden; }
+  .card img, .card i { display: block; width: 100%; height: 62px; object-fit: contain; background: #efe3da; }
+  .card b { display: block; margin-top: 4px; font-size: 13px; line-height: 1.25; }
+  .card span { display: none; }
+  .card.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+  .card:disabled { opacity: .55; cursor: default; }
+  #stage { position: relative; min-height: 0; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #name { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 20px; line-height: 1.3; pointer-events: none; }
+  #name small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
+  #dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); max-height: 42dvh; overflow-y: auto; }
+  #ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #ctl input { flex: 1 1 100%; height: 26px; margin: 0; accent-color: var(--red); }
+  .b, #acts button { height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; white-space: nowrap; }
+  .b.on, #acts .on { background: var(--red); border-color: var(--red); color: #fff; }
+  #acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  @media (hover: hover) { .b:not(.on):hover, #acts button:not(.on):hover, .card:not(:disabled):hover { border-color: var(--red); color: var(--red); } }
+  @media (min-width: 820px) {
+    #app { grid-template: auto minmax(0, 1fr) / 292px minmax(0, 1fr) 300px; }
+    #cats { grid-column: 1 / -1; padding: 6px 14px 0; border-bottom: 1px solid var(--line); }
+    #list { flex-direction: column; overflow: hidden auto; border: 0; border-right: 1px solid var(--line); padding: 12px; }
+    .card { width: 100%; display: grid; grid-template: 1fr 1fr / 84px 1fr; column-gap: 12px; padding: 0; text-align: left; }
+    .card img, .card i { grid-row: 1 / 3; height: 66px; }
+    .card b { align-self: end; margin: 0; font-size: 15px; }
+    .card span { display: block; font-size: 13px; color: var(--soft); }
+    #dock { max-height: none; border: 0; border-left: 1px solid var(--line); padding: 14px; }
+    #acts { margin-top: 16px; }
   }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <div id="stage"><h1 id="name"><span id="who">紅　學院服</span><small id="sub">一般</small></h1><div id="player"></div><div id="fight"></div><div id="kf"></div><div id="fd"></div><canvas id="mon"></canvas><div id="wait">載入中</div></div>
-  <nav id="dock" aria-label="動作選單">
-    <div id="tabs"></div>
-    <section class="group one" data-t="角色" data-w="*">
-      <h2 class="keep">紅</h2><div class="bar" data-list="hong"></div>
-      <h2 class="keep">大王</h2><div class="bar" data-list="boss"></div>
-      <h2 class="keep">血月惡魔</h2><div class="bar" data-list="demon"></div>
-      <h2 class="keep">小怪</h2><div class="bar" data-list="mob"></div>
-    </section>
-    <section class="group" data-t="動作" data-w="mon"><h2>動作</h2><div class="bar" id="moves"></div></section>
-    <section class="group" data-t="動作" data-w="hong">
-      <h2>動作</h2>
-      <div class="bar">
-        <button data-a="look" class="on">看著你</button>
-        <button data-a="idle">待機</button>
-        <button data-a="head_turn">轉頭</button>
-        <button data-a="wave">揮手</button>
-        <button data-a="nod">點頭</button>
-        <button data-a="shake">搖頭</button>
-        <button data-a="think">歪頭想想</button>
-        <button data-a="look_around">東張西望</button>
-        <button data-a="rock">左右搖擺</button>
-        <button data-a="happy_hop">開心跳</button>
-        <button data-a="touch">觸碰</button>
-      </div>
-    </section>
-    <section class="group" data-t="表情" data-w="hong">
-      <h2>表情</h2>
-      <div class="bar">
-        <button data-a="happy">開心</button>
-        <button data-a="angry">生氣</button>
-        <button data-a="surprise">嚇一跳</button>
-        <button data-a="blink">眨眼</button>
-        <button data-e="big_eyes">眼睛變大</button>
-        <button data-e="jelly_eyes">果凍眼</button>
-        <button data-e="eyes_closed">閉眼</button>
-      </div>
-    </section>
-    <section class="group" data-t="說話" data-w="hong">
-      <h2>說話</h2>
-      <div class="bar">
-        <button data-a="talk">說話</button>
-        <button data-m="lipsync">對嘴</button>
-        <button data-m="say_A">あ</button>
-        <button data-m="say_I">い</button>
-        <button data-m="say_U">う</button>
-        <button data-m="say_E">え</button>
-        <button data-m="say_O">お</button>
-      </div>
-    </section>
-    <section class="group" data-t="移動" data-w="hong">
-      <h2>移動</h2>
-      <div class="bar">
-        <button data-f="battle_idle">戰鬥待機</button>
-        <button data-f="ready_stance">準備架勢</button>
-        <button data-f="look_camera">看鏡頭</button>
-        <button data-f="run">跑步</button>
-        <button data-f="dash">衝刺跑</button>
-        <button data-f="jump">跳躍</button>
-        <button data-f="jump_up">空中躍起</button>
-        <button data-f="crouch">蹲下</button>
-        <button data-f="hurt">受擊</button>
-        <button data-f="skill_dodge">殘影閃避</button>
-        <button data-f="leg_check">提膝格擋</button>
-      </div>
-    </section>
-    <section class="group" data-t="踢技" data-w="hong">
-      <h2>踢技</h2>
-      <div class="bar">
-        <button data-f="front_kick">前踢</button>
-        <button data-f="atk1_sweep">掃腿</button>
-        <button data-f="atk2_roundhouse">迴旋踢</button>
-        <button data-f="atk3_axe_launcher">上挑踢</button>
-        <button data-f="air_kick">空中踢</button>
-        <button data-f="skill_tenzan_kick">天殘腳</button>
-        <button data-f="skill_arashi_kick">嵐腳</button>
-        <button data-f="skill_windmill">風車</button>
-        <button data-f="skill_hyakuretsu">百裂腿</button>
-        <button data-f="ultimate_crimson_kick">大招</button>
-      </div>
-    </section>
-    <section class="group" data-t="動作" data-w="kf">
-      <h2>動作</h2>
-      <div class="bar">
-        <button data-o="kf:idle">待機</button>
-        <button data-o="kf:ready_stance">功夫架勢</button>
-        <button data-o="kf:walk">走路</button>
-        <button data-o="kf:run">跑步</button>
-        <button data-o="kf:jump">跳躍</button>
-        <button data-o="kf:dodge">後閃</button>
-        <button data-o="kf:guard">雙手格擋</button>
-        <button data-o="kf:leg_check">提膝格擋</button>
-        <button data-o="kf:hurt">受擊</button>
-        <button data-o="kf:punch">直拳</button>
-        <button data-o="kf:rapid_punch">連環拳</button>
-        <button data-o="kf:uppercut">上勾拳</button>
-        <button data-o="kf:palm_strike">推掌</button>
-        <button data-o="kf:elbow">肘擊</button>
-        <button data-o="kf:side_kick">側踢</button>
-        <button data-o="kf:high_kick">高踢</button>
-        <button data-o="kf:ultimate">大招</button>
-        <button data-o="kf:victory">抱拳勝利</button>
-      </div>
-    </section>
-    <section class="group" data-t="動作" data-w="fd">
-      <h2>動作</h2>
-      <div class="bar">
-        <button data-o="fd:idle">待機</button>
-        <button data-o="fd:ready_stance">施法架勢</button>
-        <button data-o="fd:walk">走路</button>
-        <button data-o="fd:run">跑步</button>
-        <button data-o="fd:float_dash">飄行</button>
-        <button data-o="fd:jump">跳躍</button>
-        <button data-o="fd:dodge">後閃</button>
-        <button data-o="fd:hurt">受擊</button>
-        <button data-o="fd:cast_bolt">羽光彈</button>
-        <button data-o="fd:triple_cast">三連發</button>
-        <button data-o="fd:charge">聚氣</button>
-        <button data-o="fd:feather_shield">羽毛護盾</button>
-        <button data-o="fd:ultimate">羽毛風暴</button>
-        <button data-o="fd:victory">勝利</button>
-      </div>
-    </section>
-    <section class="group one" data-t="風" data-w="*">
-      <h2 class="keep">風</h2><div class="bar" id="wind"></div>
-      <h2 class="keep">速度</h2><div class="bar" id="speed"></div>
-    </section>
-  </nav>
+<div id="app">
+  <nav id="cats" aria-label="分類"></nav>
+  <div id="list" aria-label="角色"></div>
+  <main id="stage"><canvas id="cv"></canvas><h1 id="name"></h1><div id="msg">載入中</div></main>
+  <section id="dock" aria-label="動作">
+    <div id="ctl">
+      <input id="bar" type="range" min="0" max="1" step="0.0001" value="0" aria-label="動作進度">
+      <button class="b" id="play">暫停</button><button class="b" id="back" aria-label="往前一格">前一格</button><button class="b" id="fwd" aria-label="往後一格">後一格</button>
+      <button class="b" data-sp="1">原速</button><button class="b" data-sp="0.5">半速</button><button class="b" data-sp="0.2">慢動作</button>
+      <button class="b" id="auto">連播全部動作</button><button class="b" id="bones">顯示骨頭</button>
+    </div>
+    <div id="acts"></div>
+  </section>
 </div>
 <script>
 (async () => {
-  globalThis.WIND = 1;
-  const BASE = 'assets/hong/';
-  const TURN = await (await fetch(BASE + 'hong.turn.json')).json();
-  let mode = 'look', yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, touching = false;
-  const el = document.getElementById('player');
-  // 鏡頭：每個動作只框它需要的範圍 [左, 右, 上]，腳底固定離畫面底 44px，所以人在任何螢幕都盡量大
-  const stage = document.getElementById('stage');
-  const FRONT = [-640, 640, 2340];
-  const NEAR = [-640, 620, 2200], KICK = [-700, 1330, 2200];
-  const SHOTS = {
-    wave: [-620, 980, 2340], happy: [-690, 690, 2340],
-    run: [-900, 700, 2200], dash: [-1100, 720, 2200], jump: [-1350, 800, 2560], jump_up: [-1420, 800, 2660], hurt: [-820, 640, 2200], skill_dodge: [-1200, 640, 2200], leg_check: [-820, 760, 2200],
-    front_kick: KICK, atk1_sweep: KICK, atk2_roundhouse: KICK, atk3_axe_launcher: [-700, 1280, 2430], air_kick: [-1250, 1380, 2600], skill_tenzan_kick: [-1250, 1310, 2740],
-    skill_arashi_kick: [-760, 1700, 2600], skill_windmill: [-1450, 1450, 2350], skill_hyakuretsu: [-760, 1590, 2430], ultimate_crimson_kick: [-1000, 1700, 3300]
-  };
-  function shot([l, r, top]) {
-    const W = stage.clientWidth || 1, H = stage.clientHeight || 1, floor = 44, k = Math.min(W / (r - l), (H - floor - 12) / top);
-    return { x: (l + r) / 2 - W / k / 2, y: -floor / k, width: W / k, height: H / k, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 };
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=1', cv = $('cv');
+  const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
+  const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
+  let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
+  // 分類、角色、動作按鈕
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  for (const c of CATS) { const b = el('button', '', c.n); b.onclick = () => pick(c.l.find(m => !m.off).id); c.b = b; $('cats').append(b); }
+  const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
+  { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
+  function list(c) {
+    if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" loading="lazy">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
+    for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  function camera(p, box, anim) { Object.assign(p.config.viewport, shot(box)); p.setViewport(anim); }
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  function aim(cx, cy) {
-    const r = el.getBoundingClientRect();
-    tYaw = clamp((cx - (r.left + r.width / 2)) / (r.width * 0.35), -1, 1);
-    tPitch = clamp(-(cy - (r.top + r.height * 0.18)) / (r.height * 0.35), -1, 1);
+  async function load(id) {
+    if (cache[id]) return cache[id]; const am = new spine.AssetManager(gl, DIR + id + '/'); am.loadTextureAtlas(id + '.atlas'); am.loadJson(id + '.json'); await am.loadAll();
+    const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(am.require(id + '.atlas'))).readSkeletonData(am.require(id + '.json')); return cache[id] = data;
   }
-  window.addEventListener('pointermove', e => aim(e.clientX, e.clientY));
-  window.addEventListener('touchmove', e => { const t = e.touches[0]; if (t) aim(t.clientX, t.clientY); }, { passive: true });
-
-  // 風：在動作之上再轉頭髮和裙片的骨頭（負＝往身後飄），一節比一節慢半拍；呼吸：待機時胸口起伏，頭和手反向抵銷
-  let wind = 1, speed = 1;
-  const HAIR = [['hair_1', 1, 0], ['hair_2', 1.1, .7], ['hair_3', 1.2, 1.4]];
-  const BLOW = {
-    front: [['hair_back_1', .5, 0], ['hair_back_2', .7, .7], ['hair_back_3', .9, 1.4], ['side_R_1', .8, .4], ['side_R_2', 1, 1.1], ['side_L_1', .8, .2], ['side_L_2', 1, .9], ['skirt_hem', .18, .5]],
-    side: [...HAIR, ['skirt_b', .3, .4], ['skirt_f', .1, .8]],
-    kf: [...HAIR, ['skb_1', .45, .3], ['skb_2', .8, 1], ['skf_5', .12, .6], ['skf_6', .16, 1], ['skf_7', .2, 1.4]],
-    fd: [...HAIR, ['skb_1', .25, .3], ['skb_2', .55, .9], ['skb_3', .8, 1.5], ['skf_2', .15, .8]]
-  };
-  function add(b, k, v) { const m = (b.plus ||= {})[k]; if (m && Math.abs(b[k] - m[0]) < 1e-6) b[k] -= m[1]; b[k] += v; b.plus[k] = [b[k], v]; }   // 這格動作沒有重設的骨頭，先扣掉上一格加的量
-  const clock = {};
-  function air(id, sk, dt, breath) {
-    const t = clock[id] = (clock[id] || 0) + dt, base = [0, -4, -19][wind], amp = [0, 3.5, 8][wind], w = [0, 2.1, 4.8][wind];
-    for (const [n, k, d] of BLOW[id]) { const b = sk.findBone(n); if (b) add(b, 'rotation', k * (base * (1 + .3 * Math.sin(t * .7)) + amp * (Math.sin(t * w - d) + .4 * Math.sin(t * w * 1.83 - d * 1.6)))); }
-    if (breath === undefined) return; const u = breath * (.5 - .5 * Math.cos(t * 2.5)), c = sk.findBone('chest'); if (!c) return;
-    add(c, 'scaleX', .014 * u); add(c, 'scaleY', .018 * u); for (const b of c.children) { add(b, 'scaleX', -.0138 * u); add(b, 'scaleY', -.0177 * u); }
+  async function pick(id, a) {
+    const m = all.find(x => x.id === id && !x.off) || all.find(x => !x.off), k = ++token; list(m.c); for (const b of $('list').children) { const on = b.dataset.id === m.id; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (!cache[m.id]) $('msg').textContent = '載入中'; let d; try { d = await load(m.id); } catch (e) { if (k === token) $('msg').textContent = '載入失敗，請重新整理'; throw e; } if (k !== token) return; $('msg').textContent = '';
+    cur = m; sk = new spine.Skeleton(d); cam = null; $('acts').replaceChildren(...m.a.map(x => { const b = el('button', '', x.n); b.dataset.a = x.id; b.onclick = () => { auto = false; $('auto').classList.remove('on'); go(x.id); }; return b; })); go(m.a.some(x => x.id === a) ? a : m.a[0].id);
   }
-  const hook = id => (p, dt) => { p.speed = speed; const a = p.animationState.getCurrent(0)?.animation?.name; air(id, p.skeleton, dt, id === 'side' ? (/^(battle_idle|ready_stance)$/.test(a) ? 1 : 0) : undefined); p.skeleton.updateWorldTransform(spine.Physics.update); };
-
-  const player = new spine.SpinePlayer(el, {
-    jsonUrl: BASE + 'hong.json',
-    atlasUrl: BASE + 'hong.atlas',
-    animation: 'idle',
-    premultipliedAlpha: false,
-    backgroundColor: '#f7efe8',
-    showControls: false,
-    viewport: shot(FRONT),
-    success: p => { scheduleBlink(p); },
-    updateWorldTransform: (p, delta) => {
-      const sk = p.skeleton;
-      if (mode === 'look' && !touching) {
-        const k = Math.min(1, delta * 7);
-        yaw += (tYaw - yaw) * k; pitch += (tPitch - pitch) * k;
-        for (const name in TURN) {
-          const b = sk.findBone(name); if (!b) continue;
-          const t = TURN[name], v = yaw >= 0 ? t.yp : t.yn, a = Math.abs(yaw);
-          b.x = b.data.x + v[0] * a + t.p[0] * pitch;
-          b.y = b.data.y + v[1] * a + t.p[1] * pitch;
-        }
-        const head = sk.findBone('head');
-        head.rotation += yaw * 2.5;      // the idle timeline resets it each frame, so this adds a small roll
-      }
-      p.speed = speed; air('front', sk, delta, /^(idle|blink|talk)$/.test(p.animationState.getCurrent(0)?.animation?.name) ? .7 : 0);
-      sk.updateWorldTransform(spine.Physics.update);
-    }
-  });
-
-  function scheduleBlink(p) {
-    setTimeout(() => {
-      if (mode === 'look') { p.animationState.setAnimation(1, 'blink', false); p.animationState.addEmptyAnimation(1, 0.05, 0); }
-      scheduleBlink(p);
-    }, 2200 + Math.random() * 3500);
+  function go(a) { act = cur.a.find(x => x.id === a); st = sk.data.findAnimation(a); t = 0; gap = 0; setPlay(true); for (const b of $('acts').children) b.classList.toggle('on', b.dataset.a === a); history.replaceState(null, '', '#' + cur.id + '/' + a); }
+  function setPlay(v) { playing = v; $('play').textContent = v ? '暫停' : '播放'; }
+  function setSpeed(v) { speed = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); }
+  const step = n => { if (!act) return; setPlay(false); const N = Math.round(act.d * 30); t = ((Math.round(t * 30) + n + N + 1) % (N + 1)) / 30; };
+  $('play').onclick = () => setPlay(!playing); $('back').onclick = () => step(-1); $('fwd').onclick = () => step(1); $('bar').oninput = e => { setPlay(false); t = e.target.value * act.d; };
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp)); setSpeed(1);
+  $('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); if (auto) go(cur.a[0].id); }; $('bones').onclick = () => { showBones = !showBones; $('bones').classList.toggle('on', showBones); };
+  addEventListener('keydown', e => { if (!cur || e.target.tagName === 'INPUT') return; const L = all.filter(x => !x.off), i = L.findIndex(x => x.id === cur.id), j = cur.a.indexOf(act); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { pick(L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].id); e.preventDefault(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { go(cur.a[(j + (e.key === 'ArrowRight' ? 1 : -1) + cur.a.length) % cur.a.length].id); e.preventDefault(); } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { setPlay(!playing); e.preventDefault(); } else if (e.key === ',') step(-1); else if (e.key === '.') step(1); });
+  // 鏡頭：框住這個動作會用到的範圍
+  function frame(dt) {
+    const w = cv.clientWidth, h = cv.clientHeight, q = Math.min(2, devicePixelRatio || 1), W = Math.round(w * q), H = Math.round(h * q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const b = act.b, x0 = b[0], x1 = b[2], y0 = Math.min(b[1], 0), y1 = Math.max(b[3], 60), top = 58, k = Math.min((w - 24) / (x1 - x0), (h - top - 26) / (y1 - y0)), to = [(x0 + x1) / 2, y0 + (h / 2 - 26) / k, k]; if (!cam) cam = to; const e = 1 - Math.exp(-dt * 9); cam = cam.map((v, i) => v + (to[i] - v) * e);
+    gl.gl.viewport(0, 0, W, H); gl.gl.clearColor(0, 0, 0, 0); gl.gl.clear(gl.gl.COLOR_BUFFER_BIT); const c = R.camera; c.position.x = cam[0]; c.position.y = cam[1]; c.zoom = 1; c.setViewport(w / cam[2], h / cam[2]); c.update();
   }
-  const LOOPS = ['idle', 'head_turn'];
-  const aimFront = a => camera(player, SHOTS[a] || FRONT, 'idle');
-  const buttons = document.querySelectorAll('.bar button[data-a], .bar button[data-e], .bar button[data-m], .bar button[data-f], .bar button[data-o]');
-  function mark(a) { buttons.forEach(b => { const on = (b.dataset.a || b.dataset.f || b.dataset.o) === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
-  function flash(name, sec) {                            // 眼睛、嘴型是疊加的，播放期間亮一下就好
-    const b = [...buttons].find(b => (b.dataset.e || b.dataset.m) === name);
-    b.classList.add('on'); clearTimeout(b.timer); b.timer = setTimeout(() => b.classList.remove('on'), sec * 1000);
+  const C = (r, g, b, a) => new spine.Color(r, g, b, a), GROUND = C(.86, .8, .76, 1), LINE = C(.55, .45, .42, 1);
+  function draw() {
+    sk.setToSetupPose(); st.apply(sk, t, t, false, null, 1, spine.MixBlend.setup, spine.MixDirection.mixIn); sk.updateWorldTransform(spine.Physics.none);
+    const w = 4000 + cv.clientWidth / cam[2], y = -2, u = 1 / cam[2]; R.begin(); if (!cur.cut && !cur.air) R.rect(true, -w, y - 9000, 2 * w, 9000, GROUND); R.drawSkeleton(sk, true); if (cur.cut) R.rect(true, -w, y - 9000, 2 * w, 9000, GROUND); if (!cur.air) R.rectLine(true, -w, y, w, y, 2 * u, LINE);
+    if (showBones) for (const b of sk.bones) { if (!b.parent || !b.active) continue; const L = 26 * u, s = Math.hypot(b.a, b.c) || 1; R.rectLine(true, b.worldX, b.worldY, b.worldX + b.a / s * L, b.worldY + b.c / s * L, 3 * u, C(.55, .11, .14, 1)); R.circle(true, b.worldX, b.worldY, 4 * u, C(.55, .11, .14, 1), 12); } R.end();
   }
-  function play(a) {
-    stage.classList.remove('fighting', 'outfit', 'kf', 'fd');
-    mark(a); mode = a; touching = false;
-    if (!player.animationState) return;
-    const st = player.animationState;
-    st.setEmptyAnimation(1, 0);
-    aimFront(a);
-    if (a === 'look') { st.setAnimation(0, 'idle', true); return; }
-    const e = st.setAnimation(0, a, LOOPS.includes(a)); e.mixDuration = 0.25;
-    if (!LOOPS.includes(a)) {
-      st.addAnimation(0, 'idle', true, 0).listener = { start: () => { if (mode === a) { mode = 'idle'; mark('idle'); aimFront('idle'); } } };
-    }
-  }
-  document.querySelectorAll('.bar [data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
-  // 眼睛表情：疊在第 2 軌，身體動作照常
-  function playEyes(a) {
-    if (stage.classList.contains('fighting')) play('idle');
-    if (!player.animationState) return;
-    const st = player.animationState;
-    const e = st.setAnimation(1, a, false); e.mixDuration = 0.15; flash(a, e.animation.duration);
-    st.addEmptyAnimation(1, 0.2, 0);
-  }
-  document.querySelectorAll('.bar [data-e]').forEach(b => b.onclick = () => playEyes(b.dataset.e));
-  // 嘴型：疊在第 3 軌，眼睛和身體動作照常
-  function playMouth(a) {
-    if (stage.classList.contains('fighting')) play('idle');
-    if (!player.animationState) return;
-    const st = player.animationState;
-    const e = st.setAnimation(2, a, false); e.mixDuration = 0; flash(a, e.animation.duration);
-    st.addEmptyAnimation(2, 0, 0);
-  }
-  document.querySelectorAll('.bar [data-m]').forEach(b => b.onclick = () => playMouth(b.dataset.m));
-
-  // 打鬥：紅的側面格鬥骨架（側面_NB3 部件，全部用骨骼旋轉＋網格變形，招式之間混合 0.12 秒）
-  const FIGHT_LOOPS = ['battle_idle', 'ready_stance', 'run', 'dash'];
-  let fighter = null, fightReady = false, pending = null;
-  let lookTimer = 0;
-  function look(on) {                                   // 站著 2 秒：頭轉 45 度看鏡頭（疊在待機上），按其他動作就轉回去
-    clearTimeout(lookTimer); const st = fighter.animationState;
-    if (on) lookTimer = setTimeout(() => { if (mode === 'fight:battle_idle') st.setAnimation(1, 'look_camera', false).mixDuration = 0; }, 2000);
-    else if (st.getCurrent(1)) st.setEmptyAnimation(1, 0.12);
-  }
-  let framed = 'battle_idle';
-  function shoot(a) { framed = a; camera(fighter, SHOTS[a] || NEAR, a); }
-  function fightPlay(a) {
-    const st = fighter.animationState;
-    look(a === 'battle_idle');
-    shoot(a);
-    if (a === 'look_camera') { st.setAnimation(0, 'battle_idle', true); st.setAnimation(1, a, false).mixDuration = 0; return; }
-    st.setAnimation(0, a, FIGHT_LOOPS.includes(a));
-    if (!FIGHT_LOOPS.includes(a)) {
-      st.addAnimation(0, 'battle_idle', true, 0).listener = { start: () => { if (mode === 'fight:' + a) { mode = 'fight:battle_idle'; mark('battle_idle'); look(true); shoot('battle_idle'); } } };
-    }
-  }
-  function loadFighter() {
-    if (!fighter) {
-      fighter = new spine.SpinePlayer(document.getElementById('fight'), {
-        jsonUrl: 'assets/hong_side/hong_side.json',
-        atlasUrl: 'assets/hong_side/hong_side.atlas',
-        animation: 'battle_idle',
-        premultipliedAlpha: false,
-        defaultMix: 0.12,
-        backgroundColor: '#f7efe8',
-        showControls: false,
-        viewport: shot(NEAR), updateWorldTransform: hook('side'),
-        success: () => { fightReady = true; if (pending) fightPlay(pending); pending = null; }
-      });
-    }
-  }
-  function fight(a) {
-    stage.classList.remove('outfit', 'kf', 'fd'); stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
-    loadFighter();
-    if (fightReady) fightPlay(a); else pending = a;
-  }
-  document.querySelectorAll('.bar [data-f]').forEach(b => b.onclick = () => fight(b.dataset.f));
-
-  // 新服裝：功夫紅、羽毛禮服紅，各自一副側面骨架，按到才載入
-  const OUTFITS = {
-    kf: { path: 'assets/hong_kungfu/hong_kungfu', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-620, 700, 2230],
-      shots: { run: [-900, 800, 2230], jump: [-700, 700, 2560], dodge: [-900, 700, 2230], punch: [-650, 1200, 2230], rapid_punch: [-650, 1300, 2230], uppercut: [-650, 1100, 2700], palm_strike: [-700, 1500, 2230], elbow: [-650, 1150, 2230], side_kick: [-650, 1450, 2230], high_kick: [-650, 1450, 2400], ultimate: [-650, 1800, 2400] } },
-    fd: { path: 'assets/hong_feather/hong_feather', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-900, 760, 2230],
-      shots: { run: [-1050, 760, 2230], float_dash: [-950, 1150, 2400], jump: [-950, 820, 2650], dodge: [-1150, 760, 2230], cast_bolt: [-900, 2000, 2230], triple_cast: [-900, 1800, 2230], charge: [-950, 900, 2600], victory: [-950, 900, 2500], ultimate: [-950, 2200, 2950] } }
-  };
-  function wear(key) {
-    const [k, a] = key.split(':'), o = OUTFITS[k];
-    stage.classList.remove('kf', 'fd', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
-    if (!o.player) {
-      o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
-        backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
-      });
-    } else if (o.ready) wearPlay(k, a);
-  }
-  function wearShoot(k, a) { const o = OUTFITS[k]; o.framed = a; camera(o.player, o.shots[a] || o.near, a); }
-  function wearPlay(k, a) {
-    const o = OUTFITS[k], st = o.player.animationState, loop = o.loops.includes(a);
-    wearShoot(k, a); st.setAnimation(0, a, loop);
-    if (loop) return;
-    const back = a === 'victory' ? 'idle' : 'ready_stance';
-    st.addAnimation(0, back, true, 0).listener = { start: () => { if (mode === 'wear:' + k + ':' + a) { mode = 'wear:' + k + ':' + back; mark(k + ':' + back); wearShoot(k, back); } } };
-  }
-  document.querySelectorAll('.bar [data-o]').forEach(b => b.onclick = () => wear(b.dataset.o));
-
-  // 大王、血月惡魔、小怪：畫布版，第一次選到才載入
-  const { ALL, BOSS, DEMON, MOB, ...show } = await import('./lib/boss/show.js');
-  const $ = id => document.getElementById(id), HONG = { hong: ['紅　學院服', '一般'], kf: ['紅　功夫旗袍', '拳腳'], fd: ['紅　羽毛禮服', '法師'] };
-  function chips(box, list, get, set) { box.replaceChildren(...list.map(([v, t]) => { const x = document.createElement('button'); x.textContent = t; x.dataset.v = v; x.onclick = () => { set(v); paint(); }; return x; })); const paint = () => [...box.children].forEach(x => { const on = x.dataset.v === String(get()); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); paint(); return paint; }
-  let who = '', monOn = false, last = 0, paintMoves = () => {};
-  function loop(t) { if (!monOn) return; const d = Math.min(.05, (t - last) / 1000 || 0); last = t; show.tick(d * speed); show.draw(); requestAnimationFrame(loop); }
-  show.onDone(() => paintMoves());
-  async function choose(k) {
-    who = k; const mon = k in ALL, set = mon ? 'mon' : k;
-    $('who').textContent = mon ? k in DEMON ? '血月惡魔' : ALL[k][0] : HONG[k][0]; $('sub').textContent = mon ? k in DEMON ? ALL[k][0] : k in BOSS ? '大王' : '小怪' : HONG[k][1];
-    layout(set); paints.forEach(f => f()); history.replaceState(null, '', '?who=' + k);
-    stage.classList.toggle('mon', mon); stage.classList.toggle('night', k in DEMON);
-    if (!mon) { monOn = false; k === 'hong' ? play('look') : wear(k + ':idle'); return; }
-    mode = 'mon'; stage.classList.add('loading'); await show.init($('mon')); stage.classList.remove('loading'); if (who !== k) return;
-    show.choose(k); paintMoves = chips($('moves'), show.movesOf(k), show.moveNow, show.start);
-    if (!monOn) { monOn = true; requestAnimationFrame(loop); }
-  }
-  const names = o => Object.entries(o).map(([k, v]) => [k, v[0]]), box = n => document.querySelector(`[data-list=${n}]`);
-  const paints = [['hong', [['hong', '學院服'], ['kf', '功夫旗袍'], ['fd', '羽毛禮服']]], ['boss', names(BOSS)], ['demon', [['demon1', '第一型態'], ['demon2', '第二型態'], ['demon3', '最終型態']]], ['mob', names(MOB)]].map(([n, l]) => chips(box(n), l, () => who, choose));
-  chips($('wind'), [[0, '無風'], [1, '微風'], [2, '強風']], () => wind, v => { wind = +v; globalThis.WIND = wind; });
-  chips($('speed'), [[.25, '0.25 倍'], [.5, '0.5 倍'], [1, '1 倍'], [1.5, '1.5 倍']], () => speed, v => { speed = +v; });
-
-  // 分頁：手機一次顯示一組，只列出目前角色用得到的；打開「移動」「踢技」時先把側面骨架載好
-  const dock = $('dock'), groups = [...document.querySelectorAll('.group')], FOLD = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7l5 5 5-5"/></svg>';
-  let tab = '角色';
-  function layout(set) {
-    const use = groups.filter(g => g.dataset.w === '*' || g.dataset.w === set); groups.forEach(g => g.classList.toggle('off', !use.includes(g)));
-    if (!use.some(g => g.dataset.t === tab)) tab = '角色';
-    const open = () => { groups.forEach(g => g.classList.toggle('sel', g.dataset.t === tab)); [...$('tabs').children].forEach(x => x.classList.toggle('sel', x.dataset.t === tab)); };
-    $('tabs').replaceChildren(...use.map(g => { const x = document.createElement('button'); x.textContent = x.dataset.t = g.dataset.t; x.onclick = () => { tab = g.dataset.t; dock.classList.remove('closed'); open(); if (/移動|踢技/.test(tab)) loadFighter(); }; return x; }));
-    const f = document.createElement('button'); f.id = 'fold'; f.setAttribute('aria-label', '收起或展開按鈕'); f.innerHTML = FOLD; f.onclick = () => dock.classList.toggle('closed'); $('tabs').append(f); open();
-  }
-  new ResizeObserver(() => {
-    if (player.skeleton) aimFront(mode);
-    if (fightReady) shoot(framed);
-    for (const k in OUTFITS) if (OUTFITS[k].ready) wearShoot(k, OUTFITS[k].framed);
-  }).observe(stage);
-
-  const q = new URLSearchParams(location.search), k0 = q.get('who') || q.get('b'); choose(k0 in ALL || k0 in HONG ? k0 : 'hong');
-  globalThis.DEMO = { choose, show, player, OUTFITS, fight, wear, play, get fighter() { return fighter; }, wind: v => { wind = v; globalThis.WIND = v; } };
-
-  el.addEventListener('click', () => {
-    if (!player.animationState) return;
-    touching = true;
-    player.animationState.setAnimation(0, 'touch', false).mixDuration = 0.15;
-    const back = LOOPS.includes(mode) ? mode : 'idle';
-    player.animationState.addAnimation(0, back, true, 0).listener = { start: () => { touching = false; } };
-  });
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; if (sk && st && act) {
+      if (playing) { if (gap > 0) { if ((gap -= dt) <= 0) { if (auto) { const j = cur.a.indexOf(act); go(cur.a[(j + 1) % cur.a.length].id); } else t = 0; } } else { t += dt * speed; if (t >= act.d) { if (act.loop && !(auto && ++loop.n >= 2)) t %= act.d; else { t = act.d; gap = .35; loop.n = 0; } } } }
+      frame(dt); draw(); if (document.activeElement !== $('bar') || playing) $('bar').value = t / act.d; const s = `${act.n}　${t.toFixed(2)} / ${act.d.toFixed(2)} 秒`; if (loop.s !== s) { loop.s = s; $('name').innerHTML = `${cur.n}<small>${s}</small>`; }
+    } requestAnimationFrame(loop);
+  } loop.n = 0; requestAnimationFrame(loop);
+  window.VIEW = { all, pick, load, set: (a, x) => { go(a); setPlay(false); t = x * act.d; cam = null; frame(1); draw(); }, bg: 0, cv };
+  const [i, a] = location.hash.slice(1).split('/'); await pick(i, a); addEventListener('hashchange', () => { const [i, a] = location.hash.slice(1).split('/'); if (cur && (i !== cur.id || a !== act.id)) pick(i, a); });
 })();
 </script>
 </body>

@@ -12,7 +12,10 @@
 
 | 路徑 | 內容 |
 |---|---|
-| `index.html` | 播放頁。按鈕切換：看滑鼠、待機、轉頭、觸碰、眨眼；點角色會有觸碰反應 |
+| `index.html` | 分類目錄＋動作檢查頁：一周目 BOSS、二周目 BOSS、圍城、各章小怪；可慢動作、逐格、連播全部動作、顯示骨頭。網址 `#編號/動作`（例如 `#wolf/attack`）可直接開到那個動作 |
+| `hong.html` | 紅的播放頁（三套服裝、表情、說話、踢技），也保留先前的大王與小怪即時展示；舊網址 `index.html?who=…` 會自動轉過來 |
+| `assets/monsters/` | 《紅・惡魔來襲的廣場》全部 BOSS、小怪、圍城怪的 Spine 4.2 骨架（`<編號>/<編號>.json`、`.atlas`、`.webp`）與目錄 `monsters.json` |
+| `tools/monsters/` | 產生 `assets/monsters/` 的工具（從遊戲錄下每個部件的位置再轉成 Spine） |
 | `assets/hong/hong.json` | Spine 4.2 骨架（JSON） |
 | `assets/hong/hong.atlas`、`hong.png`、`hong_2.png` | 圖集（2048×2048 兩頁，非預乘 alpha） |
 | `assets/hong/hong.turn.json` | 看滑鼠模式用的轉頭係數表（每根折紙骨頭在 yaw ±1、pitch +1 時的位移） |
@@ -132,3 +135,10 @@
 - 2026-12-23 側面部件修正（`tools/side_fix_parts.py`）：**脖子**獨立成一層 `neck`（取代 `neck_fill` 墊片，上端跟頭、下端跟胸口），側面和斜背面的身體（`torso`、`qb_torso`）不再帶下巴；側面頭拿掉下巴下面那撮碎髮；裙下大腿換成 NB3 重生的乾淨膚色；側面後髮的髮尾換回原圖的自然髮尖。**動作**：待機與戰鬥待機改成兩腳平貼地面；四個角度的裙子加長到和踢腿、跳躍時換上的裙子一樣長；跳躍時的飄髮縮到和垂髮一樣長（到臀部，`FLOW_FIT`），動作結束前先換回垂髮，不會閃一下。
   - 用 `build_hong_side.py` 重建之後，要再依序執行 `python3 tools/side_fix_parts.py <側面_NB3/修正_20261223>`、`python3 tools/side_air_flow.py`，否則上面的修正會不見。兩支都可以重複執行。
   - 暫用部件：Gemini 畫圖服務過載，以下三處沒有新的 NB3 圖，先由 `side_fix_parts.py` 用原圖修整——45 度頭 `look` 的遠側側髮與脖子、斜背面脖子 `qb_neck`（原圖切出、不含下巴）、後腿 `leg_b` 的裙下膚色。之後有新圖，放成 `look.png`／`qb_neck.png`／`leg_far.png` 再跑一次就會換上。
+
+## 怪物模型怎麼來的
+
+- 直接錄下遊戲每 1/30 秒畫出的每個部件（位置、旋轉、縮放、透明度、布料網格），再轉成 Spine 骨頭和關鍵影格，所以動作和遊戲裡一致。
+- 每個部件一根骨頭，全部掛在 `root` 底下，沒有父子階層；適合檢查動作，要在 Spine 編輯器裡大改動作時不方便。
+- 只有角色本體，刀光、火球、落石、光暈等特效不在裡面。
+- 遊戲改了動作後的更新順序：`patch.py` → `cap.py` → `src.py` → `build.py` → `site.py` → `look.py - --thumb`（縮圖）。

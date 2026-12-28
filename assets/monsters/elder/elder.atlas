@@ -1,0 +1,16 @@
+elder.webp
+size:908,976
+filter:Linear,Linear
+pma:true
+e_body
+bounds:2,2,470,700
+e_al_h
+bounds:476,2,187,670
+e_al_f
+bounds:667,2,212,293
+e_ar_f
+bounds:2,706,202,268
+e_ar_h
+bounds:208,706,181,149
+e_fire
+bounds:393,706,70,139
