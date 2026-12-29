@@ -82,6 +82,7 @@
   for (const c of CATS) { const b = el('button', '', c.n); b.onclick = () => pick(c.l.find(m => !m.off).id); c.b = b; $('cats').append(b); }
   const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
   { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
+  { const a = el('a', '', '二部曲頭目'); a.href = 'sea.html'; $('cats').append(a); }
   function list(c) {
     if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" onerror="const n=(+this.dataset.r||0)+1;if(n<5){this.dataset.r=n;setTimeout(()=>this.src=this.src.split(&#96;&r=&#96;)[0]+&#96;&r=&#96;+n,n*600)}">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
     for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
