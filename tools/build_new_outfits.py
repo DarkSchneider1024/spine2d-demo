@@ -406,6 +406,9 @@ def build_one(c: str, out_dir: Path | None = None):
     else:
         attach("torso", "torso", merge(torso_wf), 28)
 
+    if (LAY / "pants.png").exists():
+        attach("pants", "pants", lambda x, y: [("hip", 1.0)], 24)
+
     if "skf" in sp:
         attach("skirt_f", "skirt_f", merge(skf_wf), 26)
 

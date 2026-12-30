@@ -34,8 +34,8 @@ CONFIGS = {
         "ref": "死靈裝_側面全身_空手拆件用.jpg",
         "translucent": set(),
         "far_leg_off": (46, 18),
-        "leg_b_fade_y": 1165,
-        "order": ["hair", "leg_b", "leg", "head", "torso", "arm"],
+        "leg_b_fade_y": 940,
+        "order": ["hair", "leg_b", "leg", "head", "torso", "pants", "arm"],
     },
     "dg": {
         "mode": "magenta",
