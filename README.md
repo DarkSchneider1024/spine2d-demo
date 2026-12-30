@@ -12,7 +12,9 @@
 
 | 路徑 | 內容 |
 |---|---|
-| `index.html` | 分類目錄＋動作檢查頁：一周目 BOSS、二周目 BOSS、圍城、各章小怪；可慢動作、逐格、連播全部動作、顯示骨頭。網址 `#編號/動作`（例如 `#wolf/attack`）可直接開到那個動作 |
+| `index.html` | 網站入口，分兩類：1 亞瑟王（`knights.html`）、2 紅（`red.html`）。舊的 `#編號/動作`、`?who=…` 網址會自動轉過去 |
+| `knights.html` | 亞瑟王全部人物：圓桌武士、魔法師、少年亞瑟、艾克特、戰馬、火龍（有骨架），湖中女神與五位路人（單張圖）。網址 `#c=角色&a=動作`；素材由 `tools/sync_knights.py` 產生 |
+| `red.html` | 紅的分類目錄＋動作檢查頁：一周目 BOSS、二周目 BOSS、圍城、各章小怪；可慢動作、逐格、連播全部動作、顯示骨頭。網址 `#編號/動作`（例如 `#wolf/attack`）可直接開到那個動作 |
 | `hong.html` | 紅的播放頁（三套服裝、表情、說話、踢技），也保留先前的大王與小怪即時展示；舊網址 `index.html?who=…` 會自動轉過來 |
 | `assets/monsters/` | 《紅・惡魔來襲的廣場》全部 BOSS、小怪、圍城怪的 Spine 4.2 骨架（`<編號>/<編號>.json`、`.atlas`、`.webp`）與目錄 `monsters.json` |
 | `tools/monsters/` | 產生 `assets/monsters/` 的工具（從遊戲錄下每個部件的位置再轉成 Spine） |

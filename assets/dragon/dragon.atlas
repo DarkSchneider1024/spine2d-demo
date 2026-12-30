@@ -1,0 +1,16 @@
+dragon.webp
+size:2048,1580
+filter:Linear,Linear
+pma:true
+body
+bounds:2,2,1303,569
+body-calm
+bounds:2,573,1302,569
+wingN
+bounds:2,1144,815,434
+wingF
+bounds:819,1144,363,413
+legN
+bounds:1184,1144,238,385
+sword
+bounds:1424,1144,114,102

@@ -1,0 +1,14 @@
+ector.webp
+size:2048,1303
+filter:Linear,Linear
+pma:true
+body
+bounds:2,2,775,1221
+exp/eyes-blink
+bounds:2,1227,123,74
+exp/eyes-stern
+bounds:129,1227,123,74
+exp/mouth-open
+bounds:256,1227,113,69
+exp/mouth-half
+bounds:373,1227,113,69

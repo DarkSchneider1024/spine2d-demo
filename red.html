@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>if (/[?&](who|b)=/.test(location.search)) location.replace('hong.html' + location.search);</script>
+<title>Spine 動作檢查：紅・惡魔來襲的廣場</title>
+<link rel="icon" href="data:,">
+<script src="lib/spine-player.min.js"></script>
+<style>
+  :root { --bg: #f7efe8; --ink: #33282a; --soft: #75666a; --red: #8c1c24; --line: #dccdc2; --panel: #fffaf6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, "Noto Sans TC", sans-serif; color: var(--ink); }
+  button, a, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #app { height: 100vh; height: 100dvh; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #cats { display: flex; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 0; overflow-x: auto; scrollbar-width: none; background: var(--panel); }
+  #cats::-webkit-scrollbar, #list::-webkit-scrollbar { display: none; }
+  #cats button, #cats a { flex: none; height: 42px; line-height: 38px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-size: 15px; white-space: nowrap; text-decoration: none; }
+  #cats .on { color: var(--red); font-weight: 700; border-color: var(--red); }
+  #list { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .card { flex: none; width: 86px; padding: 0 0 5px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; overflow: hidden; }
+  .card img, .card i { display: block; width: 100%; height: 62px; object-fit: contain; background: #efe3da; }
+  .card b { display: block; margin-top: 4px; font-size: 13px; line-height: 1.25; }
+  .card span { display: none; }
+  .card.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+  .card:disabled { opacity: .55; cursor: default; }
+  #stage { position: relative; min-height: 0; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #name { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 20px; line-height: 1.3; pointer-events: none; }
+  #name small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #050204; display: none; }
+  .game #game { display: block; } .game #cv, .game #name, .game #bar, .game #bones, .game #back { display: none !important; }
+  #mode { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  #mode button { height: 40px; padding: 0 12px; border: 0; background: none; font-size: 14px; } #mode .on { background: var(--red); color: #fff; }
+  #snd { display: none; } .game #snd { display: inline-block; }
+  #msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
+  #dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); max-height: 42dvh; overflow-y: auto; }
+  #ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #ctl input { flex: 1 1 100%; height: 26px; margin: 0; accent-color: var(--red); }
+  .b, #acts button { height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; white-space: nowrap; }
+  .b.on, #acts .on { background: var(--red); border-color: var(--red); color: #fff; }
+  #acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  @media (hover: hover) { .b:not(.on):hover, #acts button:not(.on):hover, .card:not(:disabled):hover { border-color: var(--red); color: var(--red); } }
+  @media (min-width: 820px) {
+    #app { grid-template: auto minmax(0, 1fr) / 292px minmax(0, 1fr) 300px; }
+    #cats { grid-column: 1 / -1; padding: 6px 14px 0; border-bottom: 1px solid var(--line); }
+    #list { flex-direction: column; overflow: hidden auto; border: 0; border-right: 1px solid var(--line); padding: 12px; }
+    .card { width: 100%; display: grid; grid-template: 1fr 1fr / 84px 1fr; column-gap: 12px; padding: 0; text-align: left; }
+    .card img, .card i { grid-row: 1 / 3; height: 66px; }
+    .card b { align-self: end; margin: 0; font-size: 15px; }
+    .card span { display: block; font-size: 13px; color: var(--soft); }
+    #dock { max-height: none; border: 0; border-left: 1px solid var(--line); padding: 14px; }
+    #acts { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="cats" aria-label="分類"></nav>
+  <div id="list" aria-label="角色"></div>
+  <main id="stage"><canvas id="cv"></canvas><h1 id="name"></h1><div id="msg">載入中</div><iframe id="game" title="遊戲畫面" allow="autoplay; fullscreen"></iframe><div id="mode" role="group" aria-label="顯示方式"><button data-m="game">遊戲畫面</button><button data-m="bone">骨架動作</button></div></main>
+  <section id="dock" aria-label="動作">
+    <div id="ctl">
+      <input id="bar" type="range" min="0" max="1" step="0.0001" value="0" aria-label="動作進度">
+      <button class="b" id="play">暫停</button><button class="b" id="back" aria-label="往前一格">前一格</button><button class="b" id="fwd" aria-label="往後一格">後一格</button>
+      <button class="b" data-sp="1">原速</button><button class="b" data-sp="0.5">半速</button><button class="b" data-sp="0.2">慢動作</button>
+      <button class="b" id="auto">連播全部動作</button><button class="b" id="bones">顯示骨頭</button><button class="b" id="snd">開聲音</button>
+    </div>
+    <div id="acts"></div>
+  </section>
+</div>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=6', cv = $('cv');
+  const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
+  const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
+  let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
+  // 分類、角色、動作按鈕
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  { const a = el('a', '', '回首頁'); a.href = 'index.html'; $('cats').append(a); }
+  for (const c of CATS) { const b = el('button', '', c.n); b.onclick = () => pick(c.l.find(m => !m.off).id); c.b = b; $('cats').append(b); }
+  const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
+  { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
+  { const a = el('a', '', '二部曲頭目'); a.href = 'sea.html'; $('cats').append(a); }
+  function list(c) {
+    if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" onerror="const n=(+this.dataset.r||0)+1;if(n<5){this.dataset.r=n;setTimeout(()=>this.src=this.src.split(&#96;&r=&#96;)[0]+&#96;&r=&#96;+n,n*600)}">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
+    for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  async function load(id) {
+    if (cache[id]) return cache[id]; const am = new spine.AssetManager(gl, DIR + id + '/'); am.loadTextureAtlas(id + '.atlas'); am.loadJson(id + '.json'); await am.loadAll();
+    const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(am.require(id + '.atlas'))).readSkeletonData(am.require(id + '.json')); return cache[id] = data;
+  }
+  async function pick(id, a) {
+    const m = all.find(x => x.id === id && !x.off) || all.find(x => !x.off), k = ++token; list(m.c); for (const b of $('list').children) { const on = b.dataset.id === m.id; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (!cache[m.id]) $('msg').textContent = '載入中'; let d; try { d = await load(m.id); } catch (e) { if (k === token) $('msg').textContent = '載入失敗，請重新整理'; throw e; } if (k !== token) return; $('msg').textContent = '';
+    cur = m; sk = new spine.Skeleton(d); cam = null; $('acts').replaceChildren(...m.a.map(x => { const b = el('button', '', x.n); b.dataset.a = x.id; b.onclick = () => { auto = false; $('auto').classList.remove('on'); go(x.id); }; return b; })); go(m.a.some(x => x.id === a) ? a : m.a[0].id);
+  }
+  // 遊戲畫面：嵌入真的遊戲（關卡、特效都是遊戲本身的），換動作只送訊息過去
+  const GAME = /^(localhost|127\.)/.test(location.hostname) ? 'http://127.0.0.1:8767/index.html' : 'https://games.carrot-atelier.online/games/hong-plaza/index.html', gf = $('game'), tell = o => gf.contentWindow?.postMessage(o, '*');
+  let mode = localStorage.getItem('spine-demo-mode') || 'game', ready = false, sound = 0;
+  const pace = () => tell({ hongSpeed: playing ? speed : 0 }), stage = () => { if (mode !== 'game' || !act) return; const s = cur.id + '/' + act.id; if (!gf.src) gf.src = GAME + '?demo=' + s; else if (ready) { tell({ hong: s }); pace(); } };
+  addEventListener('message', e => { if (e.source !== gf.contentWindow) return; if (e.data?.hongReady) { ready = true; stage(); if (sound) tell({ hongSound: 1 }); } });
+  function setMode(m) { mode = m; try { localStorage.setItem('spine-demo-mode', m); } catch {} document.body.classList.toggle('game', m === 'game'); document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); if (m === 'game') stage(); else { tell({ hongSpeed: 0, hongSound: 0 }); sound = 0; $('snd').textContent = '開聲音'; cam = null; t = 0; } }
+  document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m)); $('snd').onclick = () => { sound = 1 - sound; $('snd').textContent = sound ? '關聲音' : '開聲音'; tell({ hongSound: sound }); };
+  function go(a) { act = cur.a.find(x => x.id === a); st = sk.data.findAnimation(a); t = 0; gap = 0; setPlay(true); for (const b of $('acts').children) b.classList.toggle('on', b.dataset.a === a); history.replaceState(null, '', '#' + cur.id + '/' + a); stage(); }
+  function setPlay(v) { playing = v; $('play').textContent = v ? '暫停' : '播放'; pace(); }
+  function setSpeed(v) { speed = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); pace(); }
+  const step = n => { if (!act) return; setPlay(false); if (mode === 'game') return n > 0 ? tell({ hongStep: 1 }) : stage(); const N = Math.round(act.d * 30); t = ((Math.round(t * 30) + n + N + 1) % (N + 1)) / 30; };
+  $('play').onclick = () => setPlay(!playing); $('back').onclick = () => step(-1); $('fwd').onclick = () => step(1); $('bar').oninput = e => { setPlay(false); t = e.target.value * act.d; };
+  document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp)); setSpeed(1);
+  $('auto').onclick = () => { auto = !auto; $('auto').classList.toggle('on', auto); if (auto) go(cur.a[0].id); }; $('bones').onclick = () => { showBones = !showBones; $('bones').classList.toggle('on', showBones); };
+  addEventListener('keydown', e => { if (!cur || e.target.tagName === 'INPUT') return; const L = all.filter(x => !x.off), i = L.findIndex(x => x.id === cur.id), j = cur.a.indexOf(act); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { pick(L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].id); e.preventDefault(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { go(cur.a[(j + (e.key === 'ArrowRight' ? 1 : -1) + cur.a.length) % cur.a.length].id); e.preventDefault(); } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { setPlay(!playing); e.preventDefault(); } else if (e.key === ',') step(-1); else if (e.key === '.') step(1); });
+  // 鏡頭：框住這個動作會用到的範圍
+  function frame(dt) {
+    const w = cv.clientWidth, h = cv.clientHeight, q = Math.min(2, devicePixelRatio || 1), W = Math.round(w * q), H = Math.round(h * q); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const b = act.b, x0 = b[0], x1 = b[2], y0 = Math.min(b[1], 0), y1 = Math.max(b[3], 60), top = 58, k = Math.min((w - 24) / (x1 - x0), (h - top - 26) / (y1 - y0)), to = [(x0 + x1) / 2, y0 + (h / 2 - 26) / k, k]; if (!cam) cam = to; const e = 1 - Math.exp(-dt * 9); cam = cam.map((v, i) => v + (to[i] - v) * e);
+    gl.gl.viewport(0, 0, W, H); gl.gl.clearColor(0, 0, 0, 0); gl.gl.clear(gl.gl.COLOR_BUFFER_BIT); const c = R.camera; c.position.x = cam[0]; c.position.y = cam[1]; c.zoom = 1; c.setViewport(w / cam[2], h / cam[2]); c.update();
+  }
+  const C = (r, g, b, a) => new spine.Color(r, g, b, a), GROUND = C(.86, .8, .76, 1), LINE = C(.55, .45, .42, 1);
+  function draw() {
+    sk.setToSetupPose(); st.apply(sk, t, t, false, null, 1, spine.MixBlend.setup, spine.MixDirection.mixIn); sk.updateWorldTransform(spine.Physics.none);
+    const w = 4000 + cv.clientWidth / cam[2], y = -2, u = 1 / cam[2]; R.begin(); if (!cur.cut && !cur.air) R.rect(true, -w, y - 9000, 2 * w, 9000, GROUND); R.drawSkeleton(sk, true); if (cur.cut) R.rect(true, -w, y - 9000, 2 * w, 9000, GROUND); if (!cur.air) R.rectLine(true, -w, y, w, y, 2 * u, LINE);
+    if (showBones) for (const b of sk.bones) { if (!b.parent || !b.active) continue; const L = 26 * u, s = Math.hypot(b.a, b.c) || 1; R.rectLine(true, b.worldX, b.worldY, b.worldX + b.a / s * L, b.worldY + b.c / s * L, 3 * u, C(.55, .11, .14, 1)); R.circle(true, b.worldX, b.worldY, 4 * u, C(.55, .11, .14, 1), 12); } R.end();
+  }
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; if (sk && st && act) {
+      if (playing) { if (gap > 0) { if ((gap -= dt) <= 0) { if (auto && !(mode === 'game' && (loop.w = (loop.w || 0) + 1) < 3)) { loop.w = 0; const j = cur.a.indexOf(act); go(cur.a[(j + 1) % cur.a.length].id); } else t = 0; } } else { t += dt * speed; if (t >= act.d) { if (act.loop && !(auto && ++loop.n >= 2)) t %= act.d; else { t = act.d; gap = .35; loop.n = 0; } } } }
+      if (mode === 'game') { if (playing && t >= act.d - .001 && gap > 0 && !auto) gap = 0, t = 0; return requestAnimationFrame(loop); } frame(dt); draw(); if (document.activeElement !== $('bar') || playing) $('bar').value = t / act.d; const s = `${act.n}　${t.toFixed(2)} / ${act.d.toFixed(2)} 秒`; if (loop.s !== s) { loop.s = s; $('name').innerHTML = `${cur.n}<small>${s}</small>`; }
+    } requestAnimationFrame(loop);
+  } loop.n = 0; requestAnimationFrame(loop);
+  window.VIEW = { all, pick, load, set: (a, x) => { go(a); setPlay(false); t = x * act.d; cam = null; frame(1); draw(); }, bg: 0, cv };
+  setMode(mode); const [i, a] = location.hash.slice(1).split('/'); await pick(i, a); addEventListener('hashchange', () => { const [i, a] = location.hash.slice(1).split('/'); if (cur && (i !== cur.id || a !== act.id)) pick(i, a); });
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>圓桌騎士 Spine 動作檢查</title>
+<title>亞瑟王 Spine 角色展示</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="lib/spine-player.css">
 <script src="lib/spine-player.min.js"></script>
@@ -18,6 +18,7 @@
   #stage { position: relative; min-height: 0; overflow: hidden; }
   #player { position: absolute; inset: 0; }
   h1 { position: absolute; z-index: 2; left: 16px; top: calc(12px + env(safe-area-inset-top)); margin: 0; font-size: 20px; pointer-events: none; }
+  h1 a { pointer-events: auto; display: inline-block; margin-bottom: 6px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--blue); font-size: 14px; font-weight: 400; text-decoration: none; } h1 b { display: block; }
   h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
   #ref { position: absolute; z-index: 2; right: 12px; top: calc(12px + env(safe-area-inset-top)); width: min(34vw, 300px); margin: 0; background: #d6d6d6; border-radius: 12px; overflow: hidden; }
   #ref video { display: block; width: 100%; } #ref figcaption { padding: 5px 10px; font-size: 13px; background: var(--panel); }
@@ -27,56 +28,79 @@
   .row button { height: 40px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; white-space: nowrap; }
   .row .on { background: var(--blue); border-color: var(--blue); color: #fff; }
   #t { flex: 1 1 140px; min-width: 0; accent-color: var(--blue); height: 28px; }
+  #pic { position: absolute; inset: 74px 16px 16px; width: calc(100% - 32px); height: calc(100% - 90px); object-fit: contain; object-position: 50% 100%; }
+  [hidden] { display: none !important; }
   #msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); pointer-events: none; }
+  @media (max-width: 899px) { #dock { max-height: 46dvh; overflow-y: auto; } #chars, #acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; } #chars > *, #acts > * { flex: none; } #chars > span, #acts > span { flex-basis: auto; } }
   @media (hover: hover) { .row button:not(.on):hover { border-color: var(--blue); color: var(--blue); } }
-  @media (min-width: 900px) { #app { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 330px; } #dock { border-top: 0; border-left: 1px solid var(--line); align-content: start; gap: 18px; padding: 18px; } .row > span { flex-basis: 100%; } #t { flex-basis: 100%; } }
+  @media (min-width: 900px) { #app { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 330px; } #dock { border-top: 0; border-left: 1px solid var(--line); align-content: start; gap: 16px; padding: 18px; overflow-y: auto; } .row > span { flex-basis: 100%; } #t { flex-basis: 100%; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <div id="stage"><div id="player"></div><div id="msg">載入中…</div>
-    <h1><b id="nm">亞瑟</b><small id="info"></small></h1>
+  <div id="stage"><div id="player"></div><img id="pic" alt="" hidden><div id="msg">載入中…</div>
+    <h1><a href="index.html">回首頁</a><b id="nm">亞瑟</b><small id="info"></small></h1>
     <figure id="ref" hidden><video muted loop playsinline autoplay></video><figcaption>參考動作（Gemini）</figcaption></figure>
   </div>
   <div id="dock">
-    <div class="row" id="chars"><span>角色</span></div>
-    <div class="row" id="acts"><span>動作</span><button data-v="idle">待機</button><button data-v="walk">走路</button><button data-v="attack" id="atk">攻擊</button></div>
+    <div class="row" id="chars"></div>
+    <div class="row" id="acts"><span>動作</span></div>
     <div class="row" id="skins"><span>服裝</span><button data-v="royal">華麗版</button><button data-v="body">素體</button><button data-v="arms">素體＋華麗手臂</button><button data-v="legs">素體＋華麗腿</button><button data-v="chest">華麗版＋素體手臂</button></div>
-    <div class="row"><span>播放</span><button id="pp">暫停</button><button id="prev">上一格</button><button id="next">下一格</button><button id="slow">慢動作</button><input id="t" type="range" min="0" max="1" step="0.001" value="0" aria-label="動作時間"></div>
-    <div class="row"><span>顯示</span><button id="bones">骨頭</button><button id="refb" class="on">參考影片</button></div>
+    <div class="row" id="weap"><span>手上</span><button data-v="1">拿劍</button><button data-v="0">空手</button></div>
+    <div class="row" id="ctl"><span>播放</span><button id="pp">暫停</button><button id="prev">上一格</button><button id="next">下一格</button><button id="slow">慢動作</button><input id="t" type="range" min="0" max="1" step="0.001" value="0" aria-label="動作時間"></div>
+    <div class="row" id="show"><span>顯示</span><button id="bones">骨頭</button><button id="refb" class="on">參考影片</button></div>
   </div>
 </div>
 <script>
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.hash.slice(1));
-const CH = { arthur: ['亞瑟', '揮劍'], guinevere: ['桂妮薇兒', '劍盾劈砍'], lynette: ['琳奈特', '細劍突刺'], tristan: ['崔斯坦', '拉弓射箭'], pellinore: ['裴里諾王', '巨錘砸地'], kay: ['凱伊', '長槍突刺'] };
-const id = CH[q.get('c')] ? q.get('c') : 'arthur', REF = id === 'arthur' ? { walk: 'ref_walk', attack: 'ref_slash' } : { walk: '../arthur/ref_walk' };
-$('nm').textContent = CH[id][0]; $('atk').textContent = CH[id][1]; document.title = CH[id][0] + '｜圓桌騎士 Spine 動作檢查';
-for (const k in CH) { const b = document.createElement('button'); b.textContent = CH[k][0]; b.dataset.v = k; b.classList.toggle('on', k === id); b.setAttribute('aria-pressed', k === id); $('chars').append(b); }
-let act = q.get('a') || 'walk', skin = q.get('s') || 'royal', paused = false, slow = false, showRef = true, P;
+// 人物表：名稱、分組、動作（代號:名稱）、body＝有貼身素體可換、weapon＝可切空手、view＝鏡頭範圍、pics＝固定不動的單張圖
+const MOVE = 'idle:待機 look:轉頭看鏡頭 walk:走路 run:跑步 ready:備戰', HIT = 'a1:第一擊 a2:第二擊 a3:重擊 cast:施放招式 charge:蓄氣 jump:跳 dodge:閃避 hurt:受傷';
+const man = (n, atk, o) => ({ n, acts: `${MOVE} attack:${atk} ${HIT}`, ...o });
+const GROUPS = [
+  ['圓桌武士', { arthur: man('亞瑟', '揮劍', { body: 1, weapon: 1, view: [-1450, -90, 3300, 3420] }), guinevere: man('桂妮薇兒', '劍盾劈砍', { body: 1 }), lynette: man('琳奈特', '細劍突刺', { body: 1 }), tristan: man('崔斯坦', '拉弓射箭', { body: 1 }), pellinore: man('裴里諾王', '巨錘砸地', { body: 1 }), kay: man('凱伊', '長槍突刺', { body: 1 }) }],
+  ['魔法師', { merlin: man('梅林', '揮法杖'), nimue: man('妮妙', '揮法杖') }],
+  ['少年時代', { boy: { n: '少年亞瑟', acts: 'idle:待機 walk:走路 run:跑步 jump:跳 dodge:閃避 hurt:受傷 ready:舉劍', weapon: 1, bare: 1 }, ector: { n: '艾克特爵士', acts: 'idle:待機 explain:說明 talk:說話 stern:嚴肅' } }],
+  ['戰馬與火龍', { horse: { n: '亞瑟的戰馬', acts: 'idle:待機 walk:走路 gallop:奔跑 rear:揚蹄 jump:跳', view: [-2250, -300, 4400, 3550] }, dragon: { n: '火龍', acts: 'idle:待機 walk:走路 bite:撲咬 claw:爪擊 breath:噴火 roar:吼叫 tail:甩尾 stun:暈眩 fly:飛行 calm:平靜', view: [-1400, -230, 2950, 2500] } }],
+  ['固定不動的人物', { lady: { n: '湖中女神', pics: { lady: '捧著寶劍', lady_empty: '空手' } }, npc_farmer: { n: '農夫', pics: 1 }, npc_girl: { n: '提籃女孩', pics: 1 }, npc_elder: { n: '長者', pics: 1 }, npc_guard: { n: '衛兵', pics: 1 }, npc_lady: { n: '紫衣夫人', pics: 1 } }]
+];
+const CH = Object.assign({}, ...GROUPS.map(g => g[1]));
+const id = CH[q.get('c')] ? q.get('c') : 'arthur', ME = CH[id], REF = { arthur: { walk: 'ref_walk', attack: 'ref_slash' } }[id] || (ME.body ? { walk: '../arthur/ref_walk' } : {});
+const ACTS = ME.pics ? (ME.pics === 1 ? {} : ME.pics) : Object.fromEntries(ME.acts.split(' ').map(x => x.split(':')));
+const button = (box, v, text) => { const b = document.createElement('button'); b.textContent = text; b.dataset.v = v; $(box).append(b); return b; };
+$('nm').textContent = ME.n; document.title = ME.n + '｜亞瑟王 Spine 角色展示';
+for (const [g, list] of GROUPS) { const s = document.createElement('span'); s.textContent = g; $('chars').append(s); for (const k in list) { const b = button('chars', k, list[k].n); b.classList.toggle('on', k === id); b.setAttribute('aria-pressed', k === id); } }
+for (const k in ACTS) button('acts', k, ACTS[k]);
+$('acts').hidden = !Object.keys(ACTS).length; $('skins').hidden = !ME.body; $('weap').hidden = !ME.weapon; $('refb').hidden = !Object.keys(REF).length; $('ctl').hidden = $('show').hidden = !!ME.pics;
+$('chars').querySelector('.on').scrollIntoView({ block: 'nearest', inline: 'center' });
+let hold = !ME.bare;
+let act = ACTS[q.get('a')] ? q.get('a') : ACTS.walk ? 'walk' : Object.keys(ACTS)[0] || '', skin = ME.body && ['royal', 'body', 'arms', 'legs', 'chest'].includes(q.get('s')) ? q.get('s') : 'royal', paused = false, slow = false, showRef = true, P;
 const ARM = /^(upperarm|forearm|hand|grip)-/, LEG = /^(thigh|shin|foot)-/;
 const pick = { royal: () => 'royal', body: () => 'body', arms: n => ARM.test(n) ? 'royal' : 'body', legs: n => LEG.test(n) ? 'royal' : 'body', chest: n => ARM.test(n) ? 'body' : 'royal' };
 const track = () => P.animationState.getCurrent(0);
 function mark() {
-  for (const [id, v] of [['acts', act], ['skins', skin]]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }
+  for (const [id, v] of [['acts', act], ['skins', skin], ['weap', hold ? '1' : '0']]) for (const b of $(id).querySelectorAll('button')) { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-pressed', b.dataset.v === v); }
   history.replaceState(null, '', '#c=' + id + '&a=' + act + '&s=' + skin);
 }
 function setSkin(v) {
-  skin = v; const d = P.skeleton.data, S = new spine.Skin('mix');
+  skin = v; if (!P.skeleton.data.findSkin(id + '-royal')) return mark();
+  const d = P.skeleton.data, S = new spine.Skin('mix');
   S.addSkin(d.findSkin('default'));
-  d.slots.forEach((s, i) => { const src = d.findSkin(id + '-' + pick[v](s.name)); for (const n of [s.name, 'fist']) { const a = src.getAttachment(i, n); if (a) S.setAttachment(i, n, a); } });
+  d.slots.forEach((s, i) => { if (s.name === 'weapon' && !hold) return; const src = d.findSkin(id + '-' + pick[v](s.name)); for (const n of [s.name, 'fist']) { const a = src.getAttachment(i, n); if (a) S.setAttachment(i, n, a); } });
   P.skeleton.setSkin(S); P.skeleton.setSlotsToSetupPose(); P.animationState.apply(P.skeleton); mark();
 }
 function setAct(v) {
-  act = v; P.animationState.setAnimation(0, v, true); P.skeleton.setToSetupPose(); mark();
+  act = v; const D = P.skeleton.data, st = P.animationState; st.clearTracks(); P.skeleton.setToSetupPose(); st.setAnimation(0, D.findAnimation(v) && v !== 'talk' ? v : 'idle', true); if (v === 'talk') st.setAnimation(1, 'talk', true); if (v === 'stern') st.setAnimation(1, 'face-stern', true); mark();
   const r = $('ref'), vid = r.querySelector('video'); r.hidden = !showRef || !REF[v];
   if (REF[v]) { vid.src = 'assets/' + id + '/' + REF[v] + '.mp4'; vid.play().catch(() => {}); }
 }
 function pause(v) { paused = v; $('pp').textContent = v ? '播放' : '暫停'; const vid = $('ref').querySelector('video'); v ? vid.pause() : vid.play().catch(() => {}); }
 function step(d) { pause(true); const k = track(), D = k.animation.duration; k.trackTime = ((k.trackTime + d / 24) % D + D) % D; }
-P = new spine.SpinePlayer($('player'), {
-  jsonUrl: `assets/${id}/${id}.json`, atlasUrl: `assets/${id}/${id}.atlas`, animation: 'idle', skin: id + '-royal',
+const VIEW = ME.view || [-1320, -90, 3000, 3000];
+if (ME.pics) { const show = v => { act = v; $('pic').src = 'assets/knights/' + (v || id) + '.webp'; mark(); }; $('pic').hidden = false; $('pic').alt = ME.n; $('pic').onload = () => $('msg').textContent = ''; $('info').textContent = '單張圖，沒有骨架'; show(act); $('acts').onclick = e => e.target.dataset.v && show(e.target.dataset.v); }
+else P = new spine.SpinePlayer($('player'), {
+  jsonUrl: `assets/${id}/${id}.json`, atlasUrl: `assets/${id}/${id}.atlas`, animation: 'idle', skin: ME.acts.includes('a1:') || id === 'boy' ? id + '-royal' : 'default',
   premultipliedAlpha: true, alpha: true, backgroundColor: '#00000000', showControls: false, showLoading: false, preserveDrawingBuffer: true,
-  viewport: { x: -1320, y: -90, width: 3000, height: 3000, padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
+  viewport: { x: VIEW[0], y: VIEW[1], width: VIEW[2], height: VIEW[3], padLeft: 0, padRight: 0, padTop: 0, padBottom: 0 },
   success() {
     $('msg').remove(); P.animationState.data.defaultMix = 0; setAct(act); setSkin(skin); P.play(); window.READY = true;
     if (q.has('t')) { pause(true); track().trackTime = +q.get('t'); }
@@ -89,8 +113,9 @@ P = new spine.SpinePlayer($('player'), {
   }
 });
 $('chars').onclick = e => { if (e.target.dataset.v && e.target.dataset.v !== id) { location.hash = 'c=' + e.target.dataset.v + '&a=' + act + '&s=' + skin; location.reload(); } };
-$('acts').onclick = e => e.target.dataset.v && (setAct(e.target.dataset.v), pause(false));
+if (!ME.pics) $('acts').onclick = e => e.target.dataset.v && (setAct(e.target.dataset.v), pause(false));
 $('skins').onclick = e => e.target.dataset.v && setSkin(e.target.dataset.v);
+$('weap').onclick = e => { if (e.target.dataset.v) { hold = e.target.dataset.v === '1'; setSkin(skin); } };
 $('pp').onclick = () => pause(!paused); $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 $('slow').onclick = e => { slow = !slow; e.target.classList.toggle('on', slow); $('ref').querySelector('video').playbackRate = slow ? .25 : 1; };
 $('t').oninput = e => { pause(true); track().trackTime = e.target.value * track().animation.duration; };
