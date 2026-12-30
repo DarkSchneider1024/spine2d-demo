@@ -407,7 +407,14 @@ def build_one(c: str, out_dir: Path | None = None):
         attach("torso", "torso", merge(torso_wf), 28)
 
     if (LAY / "pants.png").exists():
-        attach("pants", "pants", lambda x, y: [("hip", 1.0)], 24)
+        # Match upper front-thigh (hip <-> thigh_f) blend verbatim so the bottom edge of pants stays 100% aligned with the front leg contour in every stride!
+        p0_t, p1_t = np.array(sp["thigh"], float), np.array(sp["shin"], float)
+        d1_t = (p1_t - p0_t) / np.linalg.norm(p1_t - p0_t)
+        def pants_wf(x, y):
+            a = float((np.array((x, y), float) - p0_t) @ d1_t)
+            k_hip = 1.0 - ss((a + 70.0) / 130.0)
+            return [("hip", k_hip), ("thigh_f", 1.0 - k_hip)]
+        attach("pants", "pants", merge(pants_wf), 16)
 
     if "skf" in sp:
         attach("skirt_f", "skirt_f", merge(skf_wf), 26)
