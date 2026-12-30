@@ -81,7 +81,7 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   { const a = el('a', '', '回首頁'); a.href = 'index.html'; $('cats').append(a); }
   for (const c of CATS) { const b = el('button', '', c.n); b.onclick = () => pick(c.l.find(m => !m.off).id); c.b = b; $('cats').append(b); }
-  const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
+  const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系'], ['bm', '血月蝶翼', '法師系'], ['nc', '死靈龍骨', '法師系'], ['dg', '赤龍鎧甲', '拳腳系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
   { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
   { const a = el('a', '', '二部曲頭目'); a.href = 'sea.html'; $('cats').append(a); }
   function list(c) {
