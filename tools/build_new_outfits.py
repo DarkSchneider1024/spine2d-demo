@@ -31,7 +31,7 @@ SPECS = {
         thigh=(915, 1045), shin=(918, 1550), foot=(892, 1985),
         upper=(852, 565), fore=(848, 846), hand=(892, 1085),
         hair=[(845, 220), (795, 440), (765, 640), (745, 840)],
-        wings=[(795, 615), (520, 520)],
+        wings=[(845, 610), (540, 515)],
         skf=[(920, 910), (960, 1180), (995, 1440)],
         skb=[(810, 950), (720, 1280), (595, 1620), (450, 1940)],
         arms=["arm", "arm_cast"],
@@ -55,7 +55,7 @@ SPECS = {
         thigh=(908, 1045), shin=(895, 1555), foot=(872, 1985),
         upper=(860, 560), fore=(848, 842), hand=(892, 1085),
         hair=[(815, 220), (755, 445), (710, 680), (670, 910)],
-        wings=[(805, 585), (490, 440)],
+        wings=[(855, 585), (520, 445)],
         tail=[(805, 975), (670, 1140), (505, 1345), (300, 1430)],
         skf=[(915, 920), (960, 1120), (990, 1295)],
         skb=[(820, 940), (760, 1150), (710, 1380)],
@@ -344,7 +344,7 @@ def build_one(c: str, out_dir: Path | None = None):
         k = ss((x - (hx - 10)) / 60.0) if y < sp["head"][1] + 25 else 0.0
         return [("head", k)] + [(b, w * (1 - k)) for b, w in chain_y(["head"] + hb[1:], sp["hair"])(x, y)]
 
-    # Wings weight function (root on wing_0, outer tip blends smoothly to wing_1)
+    # Wings weight function: innermost root anchored smoothly to chest so wing root NEVER detaches or clips out of back!
     if "wings" in sp:
         w0, w1 = np.array(sp["wings"][0], float), np.array(sp["wings"][1], float)
         wdir = (w1 - w0) / np.linalg.norm(w1 - w0)
@@ -352,8 +352,10 @@ def build_one(c: str, out_dir: Path | None = None):
         def wing_wf(x, y):
             q = np.array((x, y), float)
             proj = float((q - w0) @ wdir)
-            t = ss((proj - wlen * 0.25) / (wlen * 0.95))
-            return [("wing_0", 1 - t), ("wing_1", t)]
+            # Blend chest -> wing_0 across the first 75px from spine, then wing_0 -> wing_1 along outer wing
+            k_root = ss((proj + 10.0) / 85.0)
+            k_tip = ss((proj - wlen * 0.30) / (wlen * 0.85))
+            return [("chest", 1.0 - k_root), ("wing_0", k_root * (1.0 - k_tip)), ("wing_1", k_root * k_tip)]
 
     if "tail" in sp:
         tail_wf = chain_dist(["tail_0", "tail_1", "tail_2", "tail_3"], sp["tail"])
@@ -619,14 +621,16 @@ def build_one(c: str, out_dir: Path | None = None):
         for i, (k, w) in enumerate(((0.34, 11), (0.36, 9), (0.34, 7.5))):
             key(f"hair_{i + 1}", spring([q * k for q in ht], w, 0.55))
 
-        # Wings articulation (bm butterfly / dg dragon wings)
+        # Wings articulation (bm butterfly / dg dragon wings): bounded root angle so wing NEVER clips or detaches, flexible outer wing tip
         if "wings" in sp:
             cyc_n = 2 if dur >= 1.5 else 1
             w0_vals, w1_vals = [], []
+            eff_amp = min(wing_amp, 2.0)
+            eff_bias = max(-8.0, min(8.0, wing_bias * 0.6))
             for i, t in enumerate(T):
                 ph = 2 * math.pi * cyc_n * t / max(dur, 0.1)
-                a0 = wing_bias + wing_amp * 8.5 * math.sin(ph) - 0.15 * V["chest"][i]
-                a1 = wing_amp * 11.0 * math.sin(ph - 0.8)
+                a0 = eff_bias + eff_amp * 5.2 * math.sin(ph) - 0.08 * V["chest"][i]
+                a1 = eff_amp * 8.5 * math.sin(ph - 0.75)
                 w0_vals.append(a0)
                 w1_vals.append(a1)
             key("wing_0", w0_vals)

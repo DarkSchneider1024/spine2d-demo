@@ -166,19 +166,8 @@ def prep_one(c: str):
         O[stem] = rgba
         print(f"  {stem:14s} keyed+flipped")
 
-    # Small outfit-specific cleanups
+    # No programmatic cutting of body/torso parts (per psd/spine skills: hidden parts come strictly from NB3 inpainting)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    if c == "dg" and "torso" in O and "arm" in O:
-        # Remove the duplicate dragon-head pauldron painted on torso behind near arm so raising arm never shows double pauldrons
-        t = O["torso"]
-        # On flipped 1728x2304 canvas, the pauldron sits on the left/back shoulder of torso (x < 928, y in 460..695)
-        arm_pauldron = (O["arm"][..., 3] > 32) & (yy < 695)
-        arm_pauldron = nd.binary_dilation(arm_pauldron, iterations=4)
-        # Keep the crimson bodice/collar on the right (x > 920) and smooth shoulder slope; fade out duplicate pauldron
-        cut_m = arm_pauldron & (xx < 928) & (yy > 460) & (yy < 700)
-        soft_cut = nd.gaussian_filter(cut_m.astype(np.float32), 2.5)
-        t[..., 3] *= (1.0 - np.clip(soft_cut * 1.35, 0.0, 1.0))
-        O["torso"] = t
 
     # Far leg (6% darker, smooth hip top fade)
     if "leg" in O:
