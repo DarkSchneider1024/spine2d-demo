@@ -73,7 +73,7 @@
 </div>
 <script>
 (async () => {
-  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=6', cv = $('cv');
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=7', cv = $('cv');
   const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
   const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
   let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
@@ -83,7 +83,8 @@
   for (const c of CATS) { const b = el('button', '', c.n); b.onclick = () => pick(c.l.find(m => !m.off).id); c.b = b; $('cats').append(b); }
   const HONG = { n: '主角 紅', l: [['hong', '學院服', '表情、說話、踢技'], ['kf', '功夫旗袍', '拳腳系'], ['fd', '羽毛禮服', '法師系'], ['bm', '血月蝶翼', '法師系'], ['nc', '死靈龍骨', '法師系'], ['dg', '赤龍鎧甲', '拳腳系']].map(([id, n, s]) => ({ id, n, s, href: 'hong.html?who=' + id })) };
   { const b = el('button', '', HONG.n); b.onclick = () => list(HONG); HONG.b = b; $('cats').append(b); }
-  { const a = el('a', '', '二部曲頭目'); a.href = 'sea.html'; $('cats').append(a); }
+  { const a = el('a', '', '二部曲角色'); a.href = 'sea.html'; $('cats').append(a); }
+  { const a = el('a', '', '三部曲角色'); a.href = 'sun.html'; $('cats').append(a); }
   function list(c) {
     if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" onerror="const n=(+this.dataset.r||0)+1;if(n<5){this.dataset.r=n;setTimeout(()=>this.src=this.src.split(&#96;&r=&#96;)[0]+&#96;&r=&#96;+n,n*600)}">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
     for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });

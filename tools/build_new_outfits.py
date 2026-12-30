@@ -192,10 +192,11 @@ def build_one(c: str, out_dir: Path | None = None):
         for i, (x, y) in enumerate(sp["skb"]):
             bone(f"skb_{i}", "hip" if i == 0 else f"skb_{i - 1}", x, y)
 
-    # Optional Necromancer staff bone (parented to hand_f at fist grip!)
+    # Optional Necromancer staff bone (parented to hand_f at fist grip!) + inner crotch helper bone
     if c == "nc":
         hx, hy = sp["hand"]
         bone("staff", "hand_f", hx + 16, hy + 58)
+        bone("crotch", "hip", 1018, 1005)
 
     # VFX & Ring bones
     bone("fx", "root", CX + 420, 1100)
@@ -233,11 +234,7 @@ def build_one(c: str, out_dir: Path | None = None):
                 tr += [a, b, d, b, e, d]
         return [pts[k] for k in order], tr, len(hull)
 
-    def attach(slot, img, wf, cell, off=(0, 0), show=True, bone_="root"):
-        p = LAY / f"{img}.png"
-        if not p.exists():
-            raise FileNotFoundError(f"Missing layer: {p}")
-        im = Image.open(p)
+    def attach_im(slot, img, im, wf, cell, off=(0, 0), show=True, bone_="root"):
         bb = im.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
         bb = (max(0, bb[0] - 3), max(0, bb[1] - 3), min(im.width, bb[2] + 3), min(im.height, bb[3] + 3))
         crops[img] = im.crop(bb)
@@ -260,6 +257,12 @@ def build_one(c: str, out_dir: Path | None = None):
             uvs=[r(q, 5) for x, y in px for q in ((x - x0) / w, (y - y0) / h)],
             triangles=tr, vertices=v, hull=hull, width=w, height=h,
         )
+
+    def attach(slot, img, wf, cell, off=(0, 0), show=True, bone_="root"):
+        p = LAY / f"{img}.png"
+        if not p.exists():
+            raise FileNotFoundError(f"Missing layer: {p}")
+        attach_im(slot, img, Image.open(p), wf, cell, off=off, show=show, bone_=bone_)
 
     def merge(f):
         def g(x, y):
@@ -394,6 +397,38 @@ def build_one(c: str, out_dir: Path | None = None):
         attach("skirt_b", "skirt_b", merge(skb_wf), 34)
 
     attach("leg_b", "leg_b", merge(leg_wf("b")), 26, OFF)
+
+    # For nc, split pants.png into inner front-crotch (between leg_b and leg_f, driven by crotch bone)
+    # and outer bone-belt/hip-arch (in front of leg_f) so the black crotch NEVER protrudes past the front thigh!
+    nc_pants_outer = None
+    if c == "nc" and (LAY / "pants.png").exists():
+        from scipy import ndimage
+        p_arr = np.array(Image.open(LAY / "pants.png").convert("RGBA"))
+        ph, pw = p_arr.shape[:2]
+        pyy, pxx = np.mgrid[0:ph, 0:pw]
+        pr, pg, pb, pa = p_arr[..., 0].astype(int), p_arr[..., 1].astype(int), p_arr[..., 2].astype(int), p_arr[..., 3]
+        is_bone = (pa > 20) & (pr > 110) & (pg > 95)
+        bone_solid = ndimage.binary_fill_holes(ndimage.binary_closing(is_bone, iterations=4))
+        bone_protect = ndimage.binary_dilation(bone_solid, iterations=3)
+        cand = (pa > 20) & (~bone_protect) & (pxx >= 992) & (pxx <= 1082) & (pyy >= 1008) & (pr < 95) & (pg < 90) & (pb < 100)
+        lbl, n_cc = ndimage.label(cand)
+        main_cc = int(np.argmax(ndimage.sum(cand, lbl, range(1, n_cc + 1)))) + 1
+        crotch_clean = ndimage.binary_dilation(lbl == main_cc, iterations=2) & (pa > 8) & (~bone_protect) & (pxx >= 990) & (pxx <= 1084)
+        # Outer belt: original pants minus crotch_clean
+        p_out = p_arr.copy()
+        p_out[crotch_clean, 3] = 0
+        nc_pants_outer = Image.fromarray(p_out, "RGBA")
+        # Inner crotch: crotch_clean + 6px tuck upward under skull, keep only largest connected blob
+        inner_raw = ndimage.binary_dilation(crotch_clean, iterations=6) & (pa > 8) & (pr < 95) & (pg < 90) & (pb < 100) & (pxx >= 988) & (pxx <= 1085) & (pyy >= 995)
+        lbl_i, n_i = ndimage.label(inner_raw)
+        main_i = int(np.argmax(ndimage.sum(inner_raw, lbl_i, range(1, n_i + 1)))) + 1
+        p_in = np.zeros_like(p_arr)
+        p_in[lbl_i == main_i] = p_arr[lbl_i == main_i]
+        def crotch_wf(x, y):
+            k = ss((y - 996.0) / 40.0)
+            return [("hip", 1.0 - k), ("crotch", k)]
+        attach_im("pants_crotch", "pants_crotch", Image.fromarray(p_in, "RGBA"), merge(crotch_wf), 14)
+
     attach("leg_f", "leg", merge(leg_wf("f")), 26)
 
     has_look = (LAY / "look.png").exists() and (LAY / "look_front.png").exists()
@@ -406,7 +441,15 @@ def build_one(c: str, out_dir: Path | None = None):
     else:
         attach("torso", "torso", merge(torso_wf), 28)
 
-    if (LAY / "pants.png").exists():
+    if nc_pants_outer is not None:
+        # Outer bone belt + hip chains: front skull stays on hip, back/side hip trim blends gently with thigh_f
+        def pants_outer_wf(x, y):
+            k_front = ss((x - 950.0) / 45.0)
+            k_low = ss((y - 970.0) / 110.0)
+            w_th = 0.55 * k_low * (1.0 - k_front)
+            return [("hip", 1.0 - w_th), ("thigh_f", w_th)]
+        attach_im("pants", "pants", nc_pants_outer, merge(pants_outer_wf), 16)
+    elif (LAY / "pants.png").exists():
         # Match upper front-thigh (hip <-> thigh_f) blend verbatim so the bottom edge of pants stays 100% aligned with the front leg contour in every stride!
         p0_t, p1_t = np.array(sp["thigh"], float), np.array(sp["shin"], float)
         d1_t = (p1_t - p0_t) / np.linalg.norm(p1_t - p0_t)
@@ -704,6 +747,17 @@ def build_one(c: str, out_dir: Path | None = None):
             key("skb_0", [min(0, 0.55 * m) for m in mn])
             key("skb_1", [min(0, 0.15 * m) for m in mn])
             key("skb_2", spring([q * 0.35 for q in st], 9, 0.6))
+        elif c == "nc":
+            cr_vals = []
+            for i in range(n_):
+                tf, tb = V["thigh_f"][i], V["thigh_b"][i]
+                dx_f = 115.0 * math.sin(math.radians(tf))
+                dx_b = 26.0 + 115.0 * math.sin(math.radians(tb))
+                # Always keep crotch flush with whichever leg is forward; never protrude past leg_f into empty air!
+                target_x = (dx_f - 18.0) if dx_f >= dx_b - 18.0 else (dx_b - 4.0)
+                ang = math.degrees(math.asin(max(-0.85, min(0.75, (target_x - 46.0) / 76.0))))
+                cr_vals.append(ang)
+            key("crotch", cr_vals)
 
         # Slot timelines
         S = {}

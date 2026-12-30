@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>三部曲角色　動作檢查</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #f7efe8; --ink: #33282a; --soft: #75666a; --red: #8c1c24; --line: #dccdc2; --panel: #fffaf6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, "Noto Sans TC", sans-serif; color: var(--ink); }
+  button, a, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #app { height: 100vh; height: 100dvh; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+  #cats { display: flex; gap: 4px; padding: calc(6px + env(safe-area-inset-top)) 8px 0; overflow-x: auto; scrollbar-width: none; background: var(--panel); }
+  #cats::-webkit-scrollbar, #list::-webkit-scrollbar { display: none; }
+  #cats button, #cats a { flex: none; height: 42px; line-height: 38px; padding: 0 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-size: 15px; white-space: nowrap; text-decoration: none; }
+  #cats .on { color: var(--red); font-weight: 700; border-color: var(--red); }
+  #list { display: flex; gap: 8px; padding: 8px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .card { flex: none; width: 86px; padding: 0 0 5px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; overflow: hidden; }
+  .card img, .card i { display: block; width: 100%; height: 62px; object-fit: contain; background: #efe3da; }
+  .card b { display: block; margin-top: 4px; font-size: 13px; line-height: 1.25; }
+  .card span { display: none; }
+  .card.on { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+  .card:disabled { opacity: .55; cursor: default; }
+  #stage { position: relative; min-height: 0; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #name { position: absolute; left: 14px; top: 10px; margin: 0; font-size: 20px; line-height: 1.3; pointer-events: none; color: #fff; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
+  #name small { display: block; font-size: 13px; font-weight: 400; color: #f0e6e0; font-variant-numeric: tabular-nums; }
+  #msg { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; pointer-events: none; }
+  #dock { background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); max-height: 42dvh; overflow-y: auto; }
+  #ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .b, #acts button { height: 38px; padding: 0 11px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; white-space: nowrap; }
+  .b.on, #acts .on { background: var(--red); border-color: var(--red); color: #fff; }
+  #acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  @media (hover: hover) { .b:not(.on):hover, #acts button:not(.on):hover, .card:not(:disabled):hover { border-color: var(--red); color: var(--red); } }
+  @media (min-width: 820px) {
+    #app { grid-template: auto minmax(0, 1fr) / 292px minmax(0, 1fr) 300px; }
+    #cats { grid-column: 1 / -1; padding: 6px 14px 0; border-bottom: 1px solid var(--line); }
+    #list { flex-direction: column; overflow: hidden auto; border: 0; border-right: 1px solid var(--line); padding: 12px; }
+    .card { width: 100%; display: grid; grid-template: 1fr 1fr / 84px 1fr; column-gap: 12px; padding: 0; text-align: left; }
+    .card img, .card i { grid-row: 1 / 3; height: 66px; }
+    .card b { align-self: end; margin: 0; font-size: 15px; }
+    .card span { display: block; font-size: 13px; color: var(--soft); }
+    #dock { max-height: none; border: 0; border-left: 1px solid var(--line); padding: 14px; }
+    #acts { margin-top: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="cats" aria-label="分類">
+    <a href="index.html">回首頁</a>
+    <a href="red.html">一部曲角色</a>
+    <a href="sea.html">二部曲角色</a>
+    <button class="on" data-cat="boss">三部曲頭目</button>
+    <button data-cat="mob">三部曲小怪</button>
+  </nav>
+  <div id="list" aria-label="角色"></div>
+  <main id="stage"><canvas id="cv"></canvas><h1 id="name"></h1><div id="msg">載入中</div></main>
+  <section id="dock" aria-label="動作">
+    <div id="ctl">
+      <button class="b" id="play">暫停</button><button class="b" data-sp="1">原速</button><button class="b" data-sp="0.5">半速</button><button class="b" data-sp="0.2">慢動作</button>
+      <button class="b" id="auto">連播全部動作</button><button class="b" id="red">跟紅比大小</button><button class="b" id="scene">隱藏場景</button>
+    </div>
+    <div id="acts"></div>
+  </section>
+</div>
+<script type="module">
+(async () => {
+  const $ = id => document.getElementById(id), DIR = 'assets/sun/', V = '?v=1', cv = $('cv'), ctx = cv.getContext('2d'), { sin, min, max, PI } = Math;
+  const B = await (await fetch(DIR + 'sun.json' + V)).json(), pics = {}, pic = n => pics[n] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = DIR + n + '.webp' + V; });
+  const A0 = [['idle', '待機', 3, 1], ['walk', '前進', 1.6, 1], ['hit', '近身出招', 2, 0], ['cast', '特殊招', 2.2, 0], ['down', '倒地', 2.4, 0]].map(([id, n, d, loop]) => ({ id, n, d, loop }));
+  const AM = [['idle', '待機', 3, 1], ['walk', '移動', 1.6, 1], ['hit', '攻擊', 2, 0], ['down', '倒地', 2.4, 0]].map(([id, n, d, loop]) => ({ id, n, d, loop }));
+  let A = A0, cat = 'boss';
+  let cur = null, act = A[0], im = [], bg = null, hong = null, t = 0, speed = 1, playing = true, auto = false, red = true, scene = true, tok = 0, loops = 0, last = performance.now(), pi = 0, pt = 0, age = 0;
+  const el = (c, h) => { const e = document.createElement('button'); if (c) e.className = c; e.innerHTML = h; return e; };
+  for (const m of B) { const b = m.b = el('card', `<img src="${DIR}${m.id}_t.webp${V}" alt=""><b>${m.n}</b><span>${m.s}</span>`); b.onclick = () => pick(m.id, act.id); }
+  for (const a of [...A0, ...AM]) { const b = a.b = el('', a.n); b.onclick = () => { setAuto(false); go(a.id); }; }
+  function showCat(c) {
+    cat = c;
+    document.querySelectorAll('#cats [data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
+    const items = B.filter(m => (m.cat || 'boss') === c);
+    $('list').replaceChildren(...items.map(m => m.b));
+    return items;
+  }
+  document.querySelectorAll('#cats [data-cat]').forEach(b => b.onclick = () => { const items = showCat(b.dataset.cat); if (items.length) pick(items[0].id, 'idle'); });
+  async function pick(id, a) {
+    const m = B.find(x => x.id === id) || B[0], k = ++tok;
+    showCat(m.cat || 'boss');
+    for (const x of B) x.b.classList.toggle('on', x === m); m.b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('msg').textContent = '載入中'; let L;
+    try { L = await Promise.all([pic('bg_' + m.bg), pic('hong'), ...m.f.map((_, i) => pic(m.id + '_' + i))]); } catch { if (k === tok) $('msg').textContent = '載入失敗，請重新整理'; return; }
+    if (k !== tok) return; $('msg').textContent = ''; [bg, hong, ...im] = L; cur = m; acts(m.mob ? AM : A0); go(a || 'idle');
+  }
+  const acts = L => { A = L; $('acts').replaceChildren(...A.map(a => a.b)); };
+  function go(id) { act = A.find(x => x.id === id) || A[0]; t = 0; loops = 0; setPlay(true); for (const x of [...A0, ...AM]) x.b.classList.toggle('on', x === act); history.replaceState(null, '', '#' + cur.id + '/' + act.id); $('name').innerHTML = `${cur.n}<small>${act.n}</small>`; }
+  const setPlay = v => { playing = v; $('play').textContent = v ? '暫停' : '播放'; }, setAuto = v => { auto = v; $('auto').classList.toggle('on', v); }, setSpeed = v => { speed = v; document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === v)); };
+  $('play').onclick = () => setPlay(!playing); $('auto').onclick = () => { setAuto(!auto); if (auto) go(A[0].id); }; document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => setSpeed(+b.dataset.sp)); setSpeed(1);
+  const tog = () => { $('red').classList.toggle('on', red); $('scene').textContent = scene ? '隱藏場景' : '顯示場景'; }; $('red').onclick = () => { red = !red; tog(); }; $('scene').onclick = () => { scene = !scene; tog(); }; tog();
+  function pose() {
+    const H = cur.h, o = { i: 0, x: 0, y: 0, r: 0, al: 1, gh: 0, br: sin(age * 2.6) * .008 }; if (cur.air) o.y = -H * .12 + sin(age * 1.8) * 9;
+    if (cur.mob) {
+      if (act.id === 'walk') { const w = t / .34 | 0; o.i = [1, 0, 2, 0][w % 4]; if (w % 2 && !cur.air) o.y -= 5; o.x = -sin(t / act.d * PI * 2) * 44; }
+      else if (act.id === 'hit') { if (t > .25 && t < .85) { o.i = 3; o.x = 12 + sin(age * 46) * 1.6; } else if (t >= .85 && t < 1.45) { const u = min(1, (t - .85) / .12); o.i = 4; o.x = 12 - u * 72; o.gh = 1 - min(1, (t - .85) / .3); } else if (t >= 1.45) o.x = -60 * (1 - min(1, (t - 1.45) / .3)); }
+      else if (act.id === 'down') { if (t > .4) { o.i = 5; o.y = 0; } if (t > 1.3) o.al = max(0, 1 - (t - 1.3) / .8) * (t < 1.8 && (t * 14 | 0) % 2 ? .35 : 1); }
+      return o;
+    }
+    if (act.id === 'walk') { const w = t / .4 | 0; o.i = [3, 0, 3, 0][w % 4]; if (w % 2 && !cur.air) o.y -= 5; o.x = -sin(t / act.d * PI * 2) * 40; }
+    else if (act.id === 'hit') { if (t > .3 && t < .95) { o.i = 1; o.x = 14 + sin(age * 46) * 1.8; } else if (t >= .95 && t < 1.5) { const u = min(1, (t - .95) / .12); o.i = 2; o.x = 14 - u * 74; o.gh = 1 - min(1, (t - .95) / .3); } else if (t >= 1.5) o.x = -60 * (1 - min(1, (t - 1.5) / .3)); }
+    else if (act.id === 'cast') { if (t > .3 && t < 1.8) { o.i = 4; o.x = t < .9 ? sin(age * 46) * 1.8 : 0; } }
+    else if (act.id === 'down') { if (t > .4) { o.i = 5; o.y = 0; } if (t > 1.3) o.al = max(0, 1 - (t - 1.3) / .8) * (t < 1.8 && (t * 14 | 0) % 2 ? .35 : 1); }
+    return o;
+  }
+  function put(i, x, y, o, al) { const f = cur.f[i], sc = cur.r * (f[4] || 1), e = max(0, 1 - (age - pt) / .14) ** 2; ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(o.r); ctx.scale(sc * (1 + .08 * e + o.br), sc * (1 - .06 * e - o.br)); ctx.drawImage(im[i], -f[2], -f[3], f[0], f[1]); ctx.restore(); }
+  function draw() {
+    const w = cv.clientWidth, h = cv.clientHeight, q = min(2, devicePixelRatio || 1); if (cv.width !== Math.round(w * q) || cv.height !== Math.round(h * q)) { cv.width = Math.round(w * q); cv.height = Math.round(h * q); }
+    ctx.setTransform(q, 0, 0, q, 0, 0); ctx.fillStyle = '#5c4e3e'; ctx.fillRect(0, 0, w, h); if (!cur) return;
+    if (scene) { const s = max(w / bg.width, h / bg.height); ctx.drawImage(bg, (w - bg.width * s) / 2, (h - bg.height * s) / 2, bg.width * s, bg.height * s); ctx.fillStyle = '#0a101822'; ctx.fillRect(0, 0, w, h); }
+    const L = max(...cur.f.map(f => f[2] * (f[4] || 1))) * cur.r + 80, R = max(...cur.f.map(f => (f[0] - f[2]) * (f[4] || 1))) * cur.r + 30, T = max(max(...cur.f.map(f => f[3] * (f[4] || 1))) * cur.r * 1.15, red ? 210 : 120) + 20, W = red ? 110 : 0, k = min((w - 20) / (L + R + W), (h - 90) / T, 1.8), gy = h - 26, o = pose();
+    ctx.translate((w - (L + R + W) * k) / 2 + (W + L) * k, gy); ctx.scale(k, k); ctx.fillStyle = '#0006'; if (!cur.air) { ctx.beginPath(); ctx.ellipse(o.x, 2, cur.f[0][0] * cur.r * .34, 9, 0, 0, 7); ctx.fill(); }
+    if (red) { const s = 178 / hong.height; ctx.beginPath(); ctx.ellipse(-L - 45, 2, 42, 6, 0, 0, 7); ctx.fill(); ctx.drawImage(hong, -L - 45 - hong.width * s / 2, -178, hong.width * s, 178); }
+    if (o.i !== pi) { pi = o.i; pt = age; } if (o.gh > 0) for (const g of [1, 2]) put(o.i, o.x + g * 26, o.y, o, o.gh * .3 / g); put(o.i, o.x, o.y, o, o.al);
+  }
+  function loop(now) {
+    const dt = min(.05, (now - last) / 1000); last = now; if (cur && playing) { age += dt * speed; t += dt * speed; if (t >= act.d) { if (auto && (!act.loop || ++loops >= 1)) { const j = A.indexOf(act) + 1; if (j < A.length) go(A[j].id); else { const list = B.filter(x => (x.cat || 'boss') === cat); pick(list[(list.indexOf(cur) + 1) % list.length].id, 'idle').then(() => setAuto(true)); } } t = 0; } }
+    draw(); requestAnimationFrame(loop);
+  } requestAnimationFrame(loop);
+  window.VIEW = { B, pick, set: (id, x) => { go(id); setPlay(false); t = x; pt = -9; draw(); } };
+  const from = () => location.hash.slice(1).split('/'); await pick(...from()); addEventListener('hashchange', () => { const [i, a] = from(); if (cur && (i !== cur.id || a !== act.id)) pick(i, a); });
+})();
+</script>
+</body>
+</html>
