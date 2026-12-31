@@ -9,10 +9,10 @@ leg
 bounds:1103,0,206,883
 leg_b
 bounds:1317,0,206,882
-hair
-bounds:1531,0,310,595
 arm_cast_b
-bounds:1849,0,165,583
+bounds:1531,0,122,600
+hair
+bounds:1661,0,310,595
 arm_fist_b
 bounds:0,1492,138,536
 arm_fist
