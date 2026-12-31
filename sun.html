@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -70,7 +70,7 @@
 </div>
 <script type="module">
 (async () => {
-  const $ = id => document.getElementById(id), DIR = 'assets/sun/', V = '?v=5', cv = $('cv'), ctx = cv.getContext('2d'), { sin, min, max, PI } = Math;
+  const $ = id => document.getElementById(id), DIR = 'assets/sun/', V = '?v=6', cv = $('cv'), ctx = cv.getContext('2d'), { sin, min, max, PI } = Math;
   const B = await (await fetch(DIR + 'sun.json' + V)).json(), pics = {}, pic = n => pics[n] ||= new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = DIR + n + '.webp' + V; });
   const A0 = [['idle', '待機', 3, 1], ['walk', '前進', 1.6, 1], ['hit', '近身出招', 2, 0], ['cast', '特殊招', 2.2, 0], ['down', '倒地', 2.4, 0]].map(([id, n, d, loop]) => ({ id, n, d, loop }));
   const AM = [['idle', '待機', 3, 1], ['walk', '移動', 1.6, 1], ['hit', '攻擊', 2, 0], ['down', '倒地', 2.4, 0]].map(([id, n, d, loop]) => ({ id, n, d, loop }));
