@@ -462,8 +462,9 @@
     const [k, a] = key.split(':'), o = OUTFITS[k];
     stage.classList.remove('kf', 'fd', 'bm', 'nc', 'dg', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
+      const V = '?v=9';
       o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        jsonUrl: o.path + '.json' + V, atlasUrl: o.path + '.atlas' + V, animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
         backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);
