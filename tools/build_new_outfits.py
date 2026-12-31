@@ -749,15 +749,19 @@ def build_one(c: str, out_dir: Path | None = None):
             key("skb_2", spring([q * 0.35 for q in st], 9, 0.6))
         elif c == "nc":
             cr_vals = []
+            cr_tx = []
             for i in range(n_):
-                tf, tb = V["thigh_f"][i], V["thigh_b"][i]
-                dx_f = 115.0 * math.sin(math.radians(tf))
-                dx_b = 26.0 + 115.0 * math.sin(math.radians(tb))
-                # Always keep crotch flush with whichever leg is forward; never protrude past leg_f into empty air!
-                target_x = (dx_f - 18.0) if dx_f >= dx_b - 18.0 else (dx_b - 4.0)
-                ang = math.degrees(math.asin(max(-0.85, min(0.75, (target_x - 46.0) / 76.0))))
+                tf = V["thigh_f"][i]
+                # Always keep pants_crotch strictly aligned with front leg (thigh_f):
+                # never switch to thigh_b, so the black crotch NEVER pops out in front of leg_f!
+                ang = max(-68.0, min(-6.0, -42.0 + 0.95 * tf))
+                tx = max(-22.0, min(0.0, 0.55 * min(0.0, tf)))
                 cr_vals.append(ang)
+                cr_tx.append(tx)
             key("crotch", cr_vals)
+            if loop and len(cr_tx) > 1:
+                cr_tx[-1] = cr_tx[0]
+            B["crotch"]["translate"] = [dict(time=r(t, 4), x=r(vx), y=0) for t, vx in zip(T, cr_tx)]
 
         # Slot timelines
         S = {}
