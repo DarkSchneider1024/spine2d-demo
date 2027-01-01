@@ -69,6 +69,7 @@
       <h2 class="keep">大王</h2><div class="bar" data-list="boss"></div>
       <h2 class="keep">血月惡魔</h2><div class="bar" data-list="demon"></div>
       <h2 class="keep">小怪</h2><div class="bar" data-list="mob"></div>
+      <h2 class="keep">守城戰（Spine2D）</h2><div class="bar" data-list="siege"></div>
     </section>
     <section class="group" data-t="動作" data-w="mon"><h2>動作</h2><div class="bar" id="moves"></div></section>
     <section class="group" data-t="動作" data-w="hong">
@@ -462,9 +463,8 @@
     const [k, a] = key.split(':'), o = OUTFITS[k];
     stage.classList.remove('kf', 'fd', 'bm', 'nc', 'dg', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
-      const V = '?v=9';
       o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json' + V, atlasUrl: o.path + '.atlas' + V, animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
         backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);
@@ -506,6 +506,7 @@
   }
   const names = o => Object.entries(o).map(([k, v]) => [k, v[0]]), box = n => document.querySelector(`[data-list=${n}]`);
   const paints = [['hong', [['hong', '學院服'], ['kf', '功夫旗袍'], ['fd', '羽毛禮服'], ['bm', '血月蝶翼'], ['nc', '死靈龍骨'], ['dg', '赤龍鎧甲']]], ['boss', names(BOSS)], ['demon', [['demon1', '第一型態'], ['demon2', '第二型態'], ['demon3', '最終型態']]], ['mob', names(MOB)]].map(([n, l]) => chips(box(n), l, () => who, choose));
+  chips(box('siege'), [['q_beast/idle', '血月攻城獸'], ['q_front/idle', '血月魔龍・正面'], ['q_ladder/climb_gob', '攻城梯子'], ['q_gob/climb', '守城哥布林'], ['q_bone/climb', '守城骷髏'], ['q_wolf/climb', '守城狼人'], ['q_mage/attack', '守城法師'], ['q_troll/attack', '攻城巨魔'], ['q_bat/walk', '守城血蝠']], () => '', v => { location.href = 'red.html?m=bone#' + v; });
   chips($('wind'), [[0, '無風'], [1, '微風'], [2, '強風']], () => wind, v => { wind = +v; globalThis.WIND = wind; });
   chips($('speed'), [[.25, '0.25 倍'], [.5, '0.5 倍'], [1, '1 倍'], [1.5, '1.5 倍']], () => speed, v => { speed = +v; });
 
