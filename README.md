@@ -149,6 +149,10 @@
   - 用 `build_hong_side.py` 重建之後，要再依序執行 `python3 tools/side_fix_parts.py <側面_NB3/修正_20261223>`、`python3 tools/side_air_flow.py`，否則上面的修正會不見。兩支都可以重複執行。
   - 暫用部件：Gemini 畫圖服務過載，以下三處沒有新的 NB3 圖，先由 `side_fix_parts.py` 用原圖修整——45 度頭 `look` 的遠側側髮與脖子、斜背面脖子 `qb_neck`（原圖切出、不含下巴）、後腿 `leg_b` 的裙下膚色。之後有新圖，放成 `look.png`／`qb_neck.png`／`leg_far.png` 再跑一次就會換上。
 
+## 怪物改成乾淨骨架（2027-01-02 起）
+
+- 惡魔騎士（`assets/monsters/knight/`）已改成有父子階層、可在 Spine 編輯器改的骨架，遊戲直接讀同一份檔案。做法、工具和比對結果見 `tools/monsters/clean/README.md`；`spine-game.html` 用遊戲同一支繪圖器播騎士。其他怪還是下面說的錄影版，之後一隻隻換。
+
 ## 怪物模型怎麼來的
 
 - 直接錄下遊戲每 1/30 秒畫出的每個部件（位置、旋轉、縮放、透明度、布料網格），再轉成 Spine 骨頭和關鍵影格，所以動作和遊戲裡一致。

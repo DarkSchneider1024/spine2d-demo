@@ -1,51 +1,53 @@
 knight.webp
-size:2048,2008
-filter:Linear,Linear
-pma:true
+size: 2048,2048
+filter: Linear,Linear
 ps_knight_mid3
-bounds:2,2,706,717
-ps_knight_wind
-bounds:712,2,823,713
+bounds: 0,0,706,717
 ps_knight_mid1
-bounds:2,723,1000,697
+bounds: 710,0,1026,715
+ps_knight_wind
+bounds: 0,721,823,713
 ps_knight_cut2
-bounds:1006,723,1000,616
-ps_knight_cut3
-bounds:2,1424,1000,582
-ps_knight_cut1
-bounds:1006,1424,1000,564
+bounds: 827,721,1148,707
+ps_knight_mid2
+bounds: 0,1438,1134,576
+k_top
+bounds: 1138,1438,269,445
+k_cape
+bounds: 1411,1438,532,370
+kn_n_arm_u
+bounds: 1947,1438,70,169
 
 knight_2.webp
-size:2048,1216
-filter:Linear,Linear
-pma:true
-ps_knight_mid2
-bounds:2,2,1000,508
-k_top
-bounds:1006,2,269,445
-wl_knight_f_d90d
-bounds:1279,2,163,420
-wl_knight_f_3cf2
-bounds:1446,2,163,420
-wl_knight_n_5481
-bounds:1613,2,136,420
-wl_knight_n_304f
-bounds:1753,2,136,420
+size: 2048,2048
+filter: Linear,Linear
+ps_knight_cut1
+bounds: 0,0,1254,707
+ps_knight_cut3
+bounds: 0,711,1214,706
 ps_ko_knight
-bounds:2,514,1000,418
-k_cape
-bounds:1006,514,532,370
-k_leg_b_5925
-bounds:1542,514,197,304
-k_leg_b_b189
-bounds:1743,514,197,304
-k_leg_f_bb11
-bounds:2,936,167,277
-k_leg_f_6681
-bounds:173,936,167,277
-n_arm_h
-bounds:344,936,441,237
-n_arm_u
-bounds:789,936,70,169
-n_arm_f
-bounds:863,936,95,102
+bounds: 0,1421,1174,491
+kn_n_arm_h
+bounds: 1178,1421,441,237
+leg_f_thigh_walk
+bounds: 1623,1421,136,236
+leg_b_shin_walk
+bounds: 1763,1421,163,233
+kn_n_arm_f
+bounds: 1930,1421,95,102
+
+knight_3.webp
+size: 2048,256
+filter: Linear,Linear
+leg_b_thigh_walk
+bounds: 0,0,163,233
+leg_f_shin_walk
+bounds: 167,0,136,231
+leg_b_shin_stand
+bounds: 307,0,197,182
+leg_f_shin_stand
+bounds: 508,0,167,169
+leg_b_thigh_stand
+bounds: 679,0,197,155
+leg_f_thigh_stand
+bounds: 880,0,167,141

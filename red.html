@@ -73,7 +73,7 @@
 </div>
 <script>
 (async () => {
-  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=8', cv = $('cv');
+  const $ = id => document.getElementById(id), DIR = 'assets/monsters/', V = '?v=9', cv = $('cv');
   const CATS = await (await fetch(DIR + 'monsters.json' + V)).json(), all = CATS.flatMap(c => c.l.map(m => ({ ...m, c })));
   const gl = new spine.ManagedWebGLRenderingContext(cv, { alpha: true, premultipliedAlpha: true }), R = new spine.SceneRenderer(cv, gl), cache = {};
   let cur = null, act = null, sk = null, st = null, t = 0, speed = 1, playing = true, auto = false, showBones = false, gap = 0, cam = null, token = 0;
@@ -106,7 +106,7 @@
   // 遊戲畫面：嵌入真的遊戲（關卡、特效都是遊戲本身的），換動作只送訊息過去
   const GAME = /^(localhost|127\.)/.test(location.hostname) ? 'http://127.0.0.1:8767/index.html' : 'https://games.carrot-atelier.online/games/hong-plaza/index.html', gf = $('game'), tell = o => gf.contentWindow?.postMessage(o, '*');
   let mode = new URLSearchParams(location.search).get('m') || localStorage.getItem('spine-demo-mode') || 'bone', ready = false, sound = 0;
-  const pace = () => tell({ hongSpeed: playing ? speed : 0 }), stage = () => { if (mode !== 'game' || !act) return; const s = cur.id + '/' + act.id; if (!gf.src) gf.src = GAME + '?demo=' + s; else if (ready) { tell({ hong: s }); pace(); } };
+  const pace = () => tell({ hongSpeed: playing ? speed : 0 }), stage = () => { if (mode !== 'game' || !act) return; const s = cur.id + '/' + (act.g || act.id); if (!gf.src) gf.src = GAME + '?demo=' + s; else if (ready) { tell({ hong: s }); pace(); } };
   addEventListener('message', e => { if (e.source !== gf.contentWindow) return; if (e.data?.hongReady) { ready = true; stage(); if (sound) tell({ hongSound: 1 }); } });
   function setMode(m) { mode = m; try { localStorage.setItem('spine-demo-mode', m); } catch {} document.body.classList.toggle('game', m === 'game'); document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); if (m === 'game') stage(); else { tell({ hongSpeed: 0, hongSound: 0 }); sound = 0; $('snd').textContent = '開聲音'; cam = null; t = 0; } }
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m)); $('snd').onclick = () => { sound = 1 - sound; $('snd').textContent = sound ? '關聲音' : '開聲音'; tell({ hongSound: sound }); };

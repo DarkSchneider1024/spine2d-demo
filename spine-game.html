@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遊戲用 Spine 繪圖器測試：惡魔騎士</title>
+<style>body{margin:0;background:#120608;color:#eee;font-family:system-ui,"Noto Sans TC",sans-serif}#c{display:block;width:100%;max-width:1280px;margin:0 auto;background:#2a1418}#b{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px}button{background:#3a1a20;color:#fff;border:1px solid #733;border-radius:6px;padding:8px 12px;font-size:15px}button.on{background:#c0203a}#m{text-align:center;font-size:14px;opacity:.8;padding:4px}</style>
+<script src="lib/spine-player.min.js"></script></head><body>
+<canvas id="c" width="1280" height="720"></canvas><div id="m">載入中</div><div id="b"></div>
+<script type="module">
+// 用遊戲裡同一支繪圖器（lib/game/spine.js，從 carrot-games 複製）畫騎士：共用一個 WebGL 環境，畫好貼到 2D 主畫面，跟遊戲一樣
+import { loadSpine, hasSpine, spineActor } from './lib/game/spine.js';
+const c = document.getElementById('c'), x = c.getContext('2d'), M = document.getElementById('m'), B = document.getElementById('b');
+const POSE = ['wind', 'cut1', 'cut2', 'cut3', 'ko'], PART = ['idle', 'walk', 'rest', 'stagger'];
+const MIX = { def: .2, pairs: POSE.flatMap(p => [...PART, ...POSE].flatMap(q => [[q, p, 0], [p, q, 0]])) };
+try { await loadSpine('knight', '?v=1', 'assets/monsters/knight/'); } catch (e) { M.textContent = '讀不到：' + e; throw e; }
+const A = spineActor('knight', MIX), names = { idle: '待機', walk: '走路', rest: '收勢', stagger: '被打暈', wind: '蓄力', cut1: '第一斬', cut2: '第二斬', cut3: '第三斬', ko: '倒地', auto: '模擬打王' };
+// 模擬打王：照遊戲的動作順序換（三連斬、跳砸、月牙、衝鋒）
+const SEQ = [['idle', 1.2], ['wind', .62], ['cut1', .24], ['cut1', .24], ['cut2', .24], ['cut2', .34], ['cut3', .24], ['cut3', .5], ['rest', .8], ['walk', 1.6], ['wind', .6], ['cut2', .9], ['cut3', .5], ['rest', 1], ['wind', .75], ['cut3', .5], ['rest', .7], ['wind', .7], ['cut1', .62], ['rest', .95], ['stagger', 1.6]];
+let mode = 'auto', si = 0, st = 0, px = 900, last = performance.now();
+for (const k of [...PART, ...POSE, 'auto']) { const b = document.createElement('button'); b.textContent = names[k]; b.dataset.k = k; b.onclick = () => { mode = k; si = 0; st = 0; [...B.children].forEach(o => o.classList.toggle('on', o === b)); }; B.append(b); if (k === 'auto') b.classList.add('on'); }
+function tick(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; let n = mode;
+  if (mode === 'auto') { st += dt; if (st > SEQ[si][1]) { st = 0; si = (si + 1) % SEQ.length; } n = SEQ[si][0]; }
+  if (n === 'walk') { px -= 115 * dt; if (px < 380) px = 900; }
+  A.set(n, !/^cut|^ko/.test(n), n === 'walk' ? 115 / 114 : 1); A.update(dt);
+  x.clearRect(0, 0, 1280, 720); x.fillStyle = '#0006'; x.beginPath(); x.ellipse(px, 602, 100, 9, 0, 0, 7); x.fill(); x.strokeStyle = '#7a3a40'; x.beginPath(); x.moveTo(0, 602); x.lineTo(1280, 602); x.stroke();
+  const ok = A.draw(x, px, 600, -1, 330 / 560); M.textContent = ok ? `遊戲繪圖器：${names[n]}（${n}）` : '畫不出來（WebGL 無法使用）'; requestAnimationFrame(tick); }
+requestAnimationFrame(tick);
+</script></body></html>
