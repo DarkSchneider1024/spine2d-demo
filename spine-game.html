@@ -9,7 +9,7 @@ import { loadSpine, hasSpine, spineActor } from './lib/game/spine.js';
 const c = document.getElementById('c'), x = c.getContext('2d'), M = document.getElementById('m'), B = document.getElementById('b');
 const POSE = ['wind', 'cut1', 'cut2', 'cut3', 'ko'], PART = ['idle', 'walk', 'rest', 'stagger'];
 const MIX = { def: .2, pairs: POSE.flatMap(p => [...PART, ...POSE].flatMap(q => [[q, p, 0], [p, q, 0]])) };
-try { await loadSpine('knight', '?v=1', 'assets/monsters/knight/'); } catch (e) { M.textContent = '讀不到：' + e; throw e; }
+try { await loadSpine('knight', '?v=2', 'assets/monsters/knight/'); } catch (e) { M.textContent = '讀不到：' + e; throw e; }
 const A = spineActor('knight', MIX), names = { idle: '待機', walk: '走路', rest: '收勢', stagger: '被打暈', wind: '蓄力', cut1: '第一斬', cut2: '第二斬', cut3: '第三斬', ko: '倒地', auto: '模擬打王' };
 // 模擬打王：照遊戲的動作順序換（三連斬、跳砸、月牙、衝鋒）
 const SEQ = [['idle', 1.2], ['wind', .62], ['cut1', .24], ['cut1', .24], ['cut2', .24], ['cut2', .34], ['cut3', .24], ['cut3', .5], ['rest', .8], ['walk', 1.6], ['wind', .6], ['cut2', .9], ['cut3', .5], ['rest', 1], ['wind', .75], ['cut3', .5], ['rest', .7], ['wind', .7], ['cut1', .62], ['rest', .95], ['stagger', 1.6]];
