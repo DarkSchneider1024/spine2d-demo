@@ -22,3 +22,11 @@ node verify_knight.mjs out/knight rec ../../../lib/spine-player.min.js ver   # �
 2027-01-02 第一次：9 個動作和遊戲原本畫面比，容許 1px 邊緣誤差後，差異最多 0.96% 像素。披風、胸甲的布料改成 10×11 的網格（原本 27×31），看不出差別。`wind` 的微抖在遊戲裡跟著總時間走，這裡從動作開始算，相位不同。
 
 2027-01-02 修正：劍尖不可以低過腳底（2D 遊戲腳底是最低點）。`node lift_sword.mjs <knight 資料夾> <spine-player.min.js>` 會算每個零件動作裡劍尖的最低點，不夠高就把上臂整段抬高：收勢抬 11 度、被打暈抬 27 度、待機 1 度。之後在編輯器改動作時也請守這條。
+
+## 狼人家族（2027-01-02）
+
+`assets/monsters/werewolf/`：狼人、飛斧狼人、弩手狼人、盾衛狼人、鉤爪狼人、刺客狼人共用一副骨架，每種一個造型（skin），武器、盾、頭盔都在造型裡（`g_<裝備>` 骨頭＋插槽）。
+動作：`idle`、`walk`（遊戲依走速調速度）、`wind`、`act`（0～1 秒＝狀態進度）、`recover`（出手後 0.25 秒）、`stun`；不同的種類用 `<種類>/<動作>`，例如 `wtk/wind`。原本 FoeRig 的動作也原樣放在 `base/<名稱>`（補間換成等價的貝茲曲線）。
+動作修正：飛斧狼人、刺客狼人原本出手時武器一直豎著，像拿著斧頭出拳；改成出手時斧頭往前砍、匕首往前刺（`fix_swing.py whx:75 asn:90`）。所有裝備都檢查過不低於腳底（`check_low.mjs`）。
+
+重建：`node rec_family.mjs fam wolf whx wxb wtk wcl asn` → `python3 build_family.py fam/family.json <hong-plaza> werewolf wolf out/werewolf` → `python3 fix_swing.py out/werewolf/werewolf.json whx:75 asn:90` → `python3 add_base.py out/werewolf/werewolf.json <hong-plaza>/art/mon/mon.json werewolf` → `node bounds.mjs out/werewolf werewolf <spine-player.min.js>`。

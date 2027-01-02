@@ -1,0 +1,16 @@
+// 總覽圖：每種造型 × 幾個動作時間點，畫在同一張（地面畫紅線）
+import { createRequire } from 'module'; const require = createRequire(import.meta.url); import fs from 'fs';
+import { createCanvas, loadImage } from '/opt/node-tools/node_modules/@napi-rs/canvas/index.js';
+const [,, DIR, NAME, LIB, OUT, S = '0.45'] = process.argv; const spine = require('./spine_node.cjs').loadSpine(LIB), sc = +S;
+const atlas = new spine.TextureAtlas(fs.readFileSync(`${DIR}/${NAME}.atlas`, 'utf8')); class T extends spine.Texture { setFilters() {} setWraps() {} dispose() {} } for (const p of atlas.pages) p.setTexture(new T(await loadImage(`${DIR}/${p.name}`)));
+const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(atlas)).readSkeletonData(JSON.parse(fs.readFileSync(`${DIR}/${NAME}.json`, 'utf8'))), sk = new spine.Skeleton(data);
+const POS = [['idle', 0], ['walk', .6], ['wind', .5], ['wind', 1], ['act', .5], ['act', 1], ['recover', .24], ['stun', .6]], CW = 260, CH = 300;
+const skins = data.skins.filter(s => s.name !== 'default'); const cv = createCanvas(CW * POS.length, CH * skins.length + 30), x = cv.getContext('2d'); x.fillStyle = '#3a1e24'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#fff'; x.font = '16px sans-serif';
+POS.forEach(([a, t], i) => x.fillText(`${a} ${t}`, i * CW + 8, 20));
+function tri(img, P, U, I) { for (let k = 0; k < I.length; k += 3) { const [a, b, c] = [I[k], I[k+1], I[k+2]]; const x0 = P[a*2], y0 = P[a*2+1], x1 = P[b*2], y1 = P[b*2+1], x2 = P[c*2], y2 = P[c*2+1]; const u0 = U[a*2]*img.width, v0 = U[a*2+1]*img.height, u1 = U[b*2]*img.width, v1 = U[b*2+1]*img.height, u2 = U[c*2]*img.width, v2 = U[c*2+1]*img.height; const d = (u1-u0)*(v2-v0)-(u2-u0)*(v1-v0); if (Math.abs(d) < 1e-9) continue; const A = ((x1-x0)*(v2-v0)-(x2-x0)*(v1-v0))/d, C = ((x2-x0)*(u1-u0)-(x1-x0)*(u2-u0))/d, B = ((y1-y0)*(v2-v0)-(y2-y0)*(v1-v0))/d, D2 = ((y2-y0)*(u1-u0)-(y1-y0)*(u2-u0))/d; x.save(); x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.lineTo(x2, y2); x.closePath(); x.clip(); x.transform(A, B, C, D2, x0-A*u0-C*v0, y0-B*u0-D2*v0); x.drawImage(img, 0, 0); x.restore(); } }
+skins.forEach((skin, r) => { sk.setSkin(skin); sk.setSlotsToSetupPose(); x.fillStyle = '#fff'; x.fillText(skin.name, 4, 30 + r * CH + 18);
+  POS.forEach(([a, t], i) => { const an = data.findAnimation(`${skin.name}/${a}`) || data.findAnimation(a); if (!an) return; const ox = i * CW + CW * .55, oy = 30 + r * CH + CH - 30;
+    x.strokeStyle = '#d66'; x.beginPath(); x.moveTo(i * CW, oy); x.lineTo(i * CW + CW, oy); x.stroke();
+    sk.setToSetupPose(); an.apply(sk, 0, Math.min(t, an.duration), false, null, 1, spine.MixBlend.setup, spine.MixDirection.mixIn); sk.updateWorldTransform(spine.Physics.update); const v = [];
+    for (const slot of sk.drawOrder) { const at = slot.getAttachment(); if (!at) continue; let n, ix; if (at instanceof spine.RegionAttachment) { at.computeWorldVertices(slot, v, 0, 2); n = 8; ix = [0, 1, 2, 2, 3, 0]; } else { n = at.worldVerticesLength; at.computeWorldVertices(slot, 0, n, v, 0, 2); ix = at.triangles; } const P = []; for (let j = 0; j < n; j += 2) P.push(ox + v[j] * sc, oy - v[j+1] * sc); tri(at.region.texture._image, P, at.uvs, ix); } }); });
+fs.writeFileSync(OUT, cv.toBuffer('image/png'));

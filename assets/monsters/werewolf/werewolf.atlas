@@ -1,38 +1,31 @@
 werewolf.webp
-size:1420,1632
-filter:Linear,Linear
-pma:true
-l_body
-bounds:2,2,371,548
-l_al_h
-bounds:377,2,176,439
-ps_ko_hunter
-bounds:2,554,1000,439
-l_cape
-bounds:1006,554,346,437
-wl_hunter_f_c75d
-bounds:2,997,183,420
-wl_hunter_f_221b
-bounds:189,997,183,420
-wl_hunter_n_9602
-bounds:376,997,194,420
-wl_hunter_n_2493
-bounds:574,997,194,420
-l_lr
-bounds:772,997,166,414
-l_ll
-bounds:942,997,201,394
-l_ar_u
-bounds:1147,997,150,222
-l_al_u
-bounds:2,1421,146,207
-l_ar_f
-bounds:152,1421,118,190
-l_ar_g
-bounds:274,1421,116,167
-l_ar_h
-bounds:394,1421,116,140
-l_al_f
-bounds:514,1421,154,95
-l_al_g
-bounds:672,1421,140,95
+size: 2048,2048
+filter: Linear,Linear
+hd_helm
+bounds: 0,0,560,541
+wa_whx
+bounds: 564,0,280,520
+wa_asn
+bounds: 848,0,230,520
+claws
+bounds: 1082,0,391,420
+leg_f
+bounds: 1477,0,257,386
+leg_b
+bounds: 1738,0,242,377
+arm_f
+bounds: 0,545,230,361
+torso
+bounds: 234,545,241,360
+wt_wxb
+bounds: 479,545,640,301
+wshield
+bounds: 1123,545,299,300
+head
+bounds: 1426,545,302,289
+arm_b
+bounds: 0,910,341,272
+arm_b0
+bounds: 345,910,341,272
+arm_b1
+bounds: 690,910,341,272

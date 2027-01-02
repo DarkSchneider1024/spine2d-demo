@@ -22,5 +22,5 @@ let CTX; const ctx = new Proxy({}, { get(_, k) { const v = CTX[k]; return typeof
 export const setCtx = c => { CTX = c; };
 const stub = () => 0, Snd = { fx: stub, music: stub };
 const { createBeasts } = await import(U('beasts.js'));
-export const B = createBeasts({ G, IMG, ctx, Snd, hurt: () => 1, floorAt: (x, y, d) => (y <= 600 && y + d >= 600 ? 600 : null), solidAt: () => 0, plBox: () => [G.P.x - 20, 530, G.P.x + 20, 600], ember: stub, text: stub, drop: stub, spawn: (k, x, y) => B.make(k, x, y), glow: stub, sheet: stub, banner: stub });
+export const B = createBeasts({ G, IMG, ctx, Snd, hurt: () => 1, floorAt: (x, y, d = 0) => (Math.abs(y - 600) <= Math.abs(d) + 8 ? 600 : null), solidAt: () => 0, plBox: () => [G.P.x - 20, 530, G.P.x + 20, 600], ember: stub, text: stub, drop: stub, spawn: (k, x, y) => B.make(k, x, y), glow: stub, sheet: stub, banner: stub });
 G.beasts = B; export { IMG, FO, KI };
