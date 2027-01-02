@@ -1,0 +1,30 @@
+{
+ "hong": {
+  "json": "assets/hong/web/hong.5bf33444.json",
+  "atlas": "assets/hong/web/hong.a5a909e4.atlas"
+ },
+ "hong_side": {
+  "json": "assets/hong_side/web/hong_side.a841ccb0.json",
+  "atlas": "assets/hong_side/web/hong_side.9e8b1fa3.atlas"
+ },
+ "hong_kungfu": {
+  "json": "assets/hong_kungfu/web/hong_kungfu.46e06d0a.json",
+  "atlas": "assets/hong_kungfu/web/hong_kungfu.97295f18.atlas"
+ },
+ "hong_feather": {
+  "json": "assets/hong_feather/web/hong_feather.f1c58fe8.json",
+  "atlas": "assets/hong_feather/web/hong_feather.ccf1178d.atlas"
+ },
+ "hong_bloodmoon": {
+  "json": "assets/hong_bloodmoon/web/hong_bloodmoon.95df9ce2.json",
+  "atlas": "assets/hong_bloodmoon/web/hong_bloodmoon.ea63d938.atlas"
+ },
+ "hong_necro": {
+  "json": "assets/hong_necro/web/hong_necro.9a7223ed.json",
+  "atlas": "assets/hong_necro/web/hong_necro.0d3c1107.atlas"
+ },
+ "hong_dragon": {
+  "json": "assets/hong_dragon/web/hong_dragon.d214e557.json",
+  "atlas": "assets/hong_dragon/web/hong_dragon.23fced31.atlas"
+ }
+}

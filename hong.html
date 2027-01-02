@@ -279,6 +279,8 @@
 (async () => {
   globalThis.WIND = 1;
   const BASE = 'assets/hong/';
+  // 網頁版骨架：tools/optimize_web.py 產生的小檔（縮圖、重打包、精簡關鍵影格），檔名帶雜湊，內容變了網址就變
+  const WEB = await (await fetch('assets/web.json', { cache: 'no-store' })).json();
   const TURN = await (await fetch(BASE + 'hong.turn.json')).json();
   let mode = 'look', yaw = 0, pitch = 0, tYaw = 0, tPitch = 0, touching = false;
   const el = document.getElementById('player');
@@ -329,8 +331,8 @@
   const hook = id => (p, dt) => { p.speed = speed; const a = p.animationState.getCurrent(0)?.animation?.name; air(id, p.skeleton, dt, id === 'side' ? (/^(battle_idle|ready_stance)$/.test(a) ? 1 : 0) : undefined); p.skeleton.updateWorldTransform(spine.Physics.update); };
 
   const player = new spine.SpinePlayer(el, {
-    jsonUrl: BASE + 'hong.json',
-    atlasUrl: BASE + 'hong.atlas',
+    jsonUrl: WEB.hong.json,
+    atlasUrl: WEB.hong.atlas,
     animation: 'idle',
     premultipliedAlpha: false,
     backgroundColor: '#f7efe8',
@@ -371,7 +373,7 @@
     b.classList.add('on'); clearTimeout(b.timer); b.timer = setTimeout(() => b.classList.remove('on'), sec * 1000);
   }
   function play(a) {
-    stage.classList.remove('fighting', 'outfit', 'kf', 'fd', 'bm', 'nc', 'dg');
+    stage.classList.remove('fighting', 'outfit', 'kf', 'fd', 'bm', 'nc', 'dg'); freeOutfits();
     mark(a); mode = a; touching = false;
     if (!player.animationState) return;
     const st = player.animationState;
@@ -427,8 +429,8 @@
   function loadFighter() {
     if (!fighter) {
       fighter = new spine.SpinePlayer(document.getElementById('fight'), {
-        jsonUrl: 'assets/hong_side/hong_side.json',
-        atlasUrl: 'assets/hong_side/hong_side.atlas',
+        jsonUrl: WEB.hong_side.json,
+        atlasUrl: WEB.hong_side.atlas,
         animation: 'battle_idle',
         premultipliedAlpha: false,
         defaultMix: 0.12,
@@ -440,7 +442,7 @@
     }
   }
   function fight(a) {
-    stage.classList.remove('outfit', 'kf', 'fd', 'bm', 'nc', 'dg'); stage.classList.add('fighting'); mark(a); mode = 'fight:' + a;
+    stage.classList.remove('outfit', 'kf', 'fd', 'bm', 'nc', 'dg'); stage.classList.add('fighting'); mark(a); mode = 'fight:' + a; freeOutfits();
     loadFighter();
     if (fightReady) fightPlay(a); else pending = a;
   }
@@ -459,12 +461,16 @@
     dg: { path: 'assets/hong_dragon/hong_dragon', loops: ['idle', 'ready_stance', 'walk', 'run'], near: [-1050, 760, 2280],
       shots: { ko: [-1250, 1250, 1500], run: [-1150, 850, 2280], jump: [-1050, 820, 2620], dodge: [-1150, 780, 2280], punch: [-1050, 1200, 2280], rapid_punch: [-1050, 1300, 2280], uppercut: [-1050, 1100, 2750], palm_strike: [-1050, 1500, 2280], elbow: [-1050, 1150, 2280], side_kick: [-1050, 1450, 2280], high_kick: [-1050, 1450, 2450], tail_whip: [-1050, 1450, 2320], ultimate: [-1050, 1800, 2480] } }
   };
+  // 服裝骨架同時只留一副：換別套、回正面或打鬥時，把其他服裝的播放器（連同 WebGL 與貼圖）釋放掉，手機才不會記憶體不足
+  function freeOutfits(keep) {
+    for (const k in OUTFITS) { const o = OUTFITS[k]; if (k === keep || !o.player) continue; clearTimeout(o.look); o.player.dispose(); o.player = null; o.ready = false; }
+  }
   function wear(key) {
-    const [k, a] = key.split(':'), o = OUTFITS[k];
+    const [k, a] = key.split(':'), o = OUTFITS[k]; freeOutfits(k);
     stage.classList.remove('kf', 'fd', 'bm', 'nc', 'dg', 'mon', 'night'); stage.classList.add('fighting', 'outfit', k); mark(key); mode = 'wear:' + key; o.want = a;
     if (!o.player) {
       o.player = new spine.SpinePlayer(document.getElementById(k), {
-        jsonUrl: o.path + '.json', atlasUrl: o.path + '.atlas', animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
+        jsonUrl: WEB[o.path.split('/').pop()].json, atlasUrl: WEB[o.path.split('/').pop()].atlas, animation: 'idle', premultipliedAlpha: false, defaultMix: 0.12,
         backgroundColor: '#f7efe8', showControls: false, viewport: shot(o.near), updateWorldTransform: hook(k), success: () => { o.ready = true; wearPlay(k, o.want); }
       });
     } else if (o.ready) wearPlay(k, a);

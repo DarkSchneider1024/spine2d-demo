@@ -89,9 +89,14 @@
     if (list.c === c) return; list.c = c; $('list').replaceChildren(...c.l.map(m => { const b = el('button', 'card', (m.off ? '<i></i>' : `<img src="${DIR}${m.id}/thumb.webp${V}" alt="" onerror="const n=(+this.dataset.r||0)+1;if(n<5){this.dataset.r=n;setTimeout(()=>this.src=this.src.split(&#96;&r=&#96;)[0]+&#96;&r=&#96;+n,n*600)}">`) + `<b>${m.n}</b><span>${m.s}</span>`); b.disabled = !!m.off; b.dataset.id = m.id; b.classList.toggle('on', cur?.id === m.id); b.onclick = () => m.href ? location.href = m.href : pick(m.id); return b; }));
     for (const k of [...CATS, HONG]) k.b.classList.toggle('on', k === c); c.b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  // 只留最近看過的 4 隻：更早的連貼圖一起釋放，一路看下去顯示記憶體也不會一直漲
+  const recent = [];
   async function load(id) {
+    const i = recent.findIndex(r => r.id === id); if (i >= 0) recent.push(...recent.splice(i, 1));
     if (cache[id]) return cache[id]; const am = new spine.AssetManager(gl, DIR + id + '/'); am.loadTextureAtlas(id + '.atlas'); am.loadJson(id + '.json'); await am.loadAll();
-    const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(am.require(id + '.atlas'))).readSkeletonData(am.require(id + '.json')); return cache[id] = data;
+    const data = new spine.SkeletonJson(new spine.AtlasAttachmentLoader(am.require(id + '.atlas'))).readSkeletonData(am.require(id + '.json'));
+    recent.push({ id, am }); while (recent.length > 4) { const r = recent.shift(); if (r.id === cur?.id) { recent.push(r); if (recent.length > 5) break; continue; } r.am.dispose(); delete cache[r.id]; }
+    return cache[id] = data;
   }
   async function pick(id, a) {
     const m = all.find(x => x.id === id && !x.off) || all.find(x => !x.off), k = ++token; list(m.c); for (const b of $('list').children) { const on = b.dataset.id === m.id; b.classList.toggle('on', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
@@ -100,7 +105,7 @@
   }
   // 遊戲畫面：嵌入真的遊戲（關卡、特效都是遊戲本身的），換動作只送訊息過去
   const GAME = /^(localhost|127\.)/.test(location.hostname) ? 'http://127.0.0.1:8767/index.html' : 'https://games.carrot-atelier.online/games/hong-plaza/index.html', gf = $('game'), tell = o => gf.contentWindow?.postMessage(o, '*');
-  let mode = new URLSearchParams(location.search).get('m') || localStorage.getItem('spine-demo-mode') || 'game', ready = false, sound = 0;
+  let mode = new URLSearchParams(location.search).get('m') || localStorage.getItem('spine-demo-mode') || 'bone', ready = false, sound = 0;
   const pace = () => tell({ hongSpeed: playing ? speed : 0 }), stage = () => { if (mode !== 'game' || !act) return; const s = cur.id + '/' + act.id; if (!gf.src) gf.src = GAME + '?demo=' + s; else if (ready) { tell({ hong: s }); pace(); } };
   addEventListener('message', e => { if (e.source !== gf.contentWindow) return; if (e.data?.hongReady) { ready = true; stage(); if (sound) tell({ hongSound: 1 }); } });
   function setMode(m) { mode = m; try { localStorage.setItem('spine-demo-mode', m); } catch {} document.body.classList.toggle('game', m === 'game'); document.querySelectorAll('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); if (m === 'game') stage(); else { tell({ hongSpeed: 0, hongSound: 0 }); sound = 0; $('snd').textContent = '開聲音'; cam = null; t = 0; } }

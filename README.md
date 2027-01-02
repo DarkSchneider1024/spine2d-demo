@@ -31,6 +31,17 @@
 
 `hong.json` 也可以用 Spine 編輯器 4.2 的 Import Data 匯入繼續調整；每個附件的圖片名稱就是圖層名稱（例如 `face`、`bangs`），匯入時把圖片資料夾指到同名的分層 PNG 即可。
 
+## 網頁版小檔（`assets/<角色>/web/`）
+
+網頁播放的是 `tools/optimize_web.py` 產生的小檔，不是建置腳本直接輸出的原尺寸檔。原尺寸檔（`assets/<角色>/<角色>.json`、`.atlas`、`.png`）留著不動，是重建和 Spine 編輯器用的母檔。
+
+- 貼圖縮成 0.5 倍（預乘 alpha 下縮）、裁掉透明邊、透明處補鄰近顏色、重新打包成一頁、存 WebP；圖集用 `offsets` 記錄裁掉的邊，位置和 UV 不變。
+- 動作精簡：能用直線內插取代的關鍵影格拿掉（旋轉 0.15°、位移 0.5、縮放 0.002、網格變形 0.5 以內），JSON 壓成一行。
+- 檔名帶內容雜湊，`assets/web.json` 記角色 → 檔名，`hong.html` 每次都重新讀它（不快取），所以更新後不會拿到舊檔。
+- **重建任何一副紅的骨架之後，要再跑一次** `python3 tools/optimize_web.py <角色>`（不給角色就全部重做），網頁才會用到新版。
+
+2027-01-02 第一次跑的結果：7 副骨架檔案 38.5MB → 7.8MB，顯示記憶體 267MB → 38MB，關鍵影格約少 65%。`hong.html` 換服裝時只留一副服裝播放器，其他的連 WebGL 一起釋放；`red.html` 只留最近 4 隻怪的貼圖，預設改成「骨架動作」，按了才開遊戲畫面。
+
 ## 骨架
 
 - `root > hip`：`skirt > skirt_hem`（裙擺物理）、`waist`、`spine_upper > chest`
@@ -130,7 +141,7 @@
 重建：`python3 tools/prep_side.py <側面_NB3 資料夾> side_v1`、`python3 tools/prep_side2.py side_v1 side_v2`，再 `python3 tools/build_hong_side.py side_v2 assets/hong_side assets/hong_brawler/vfx_crimson_slash.png`。
 `node tools/side_loadtest.mjs assets/hong_side` 檢查每個動畫能播；`tools/side_verify.mjs` + `tools/side_render.py` 出逐格圖。
 
-`assets/hong_brawler/` 是早上從 ai-vtuber 複製的舊側面骨架（qing-nikke-battle 的 images_hong 部件、整張換圖），QA 不合格，頁面已不再使用，只留著對照。
+`assets/hong_brawler/` 原本是從 ai-vtuber 複製的舊側面骨架，頁面早已不用；2027-01-02 刪掉，只留建置大招要用的刀光特效 `vfx_crimson_slash.png`（舊檔在 git 歷史 db36790 以前）。
 - 2026-12-23 風車改成倒立螺旋槳（同一支 `tools/side_air_flow.py`）：翻身雙手撐地，兩腿一字張開當螺旋槳轉約四圈，外圍是黑色筆刷殘影（後半圈在身後、前半圈在身前，用 Spine clipping 分前後），再翻身落地。身體、左右腿是 NB3 透明部件（`hs_body`、`hs_leg_l`、`hs_leg_r`），殘影是 `hs_spin`。取代 12-22 的站姿風車。
 - 2026-12-23 風車的身體跟著腿一起轉：側面→正面→另一側→背面輪換（`hs_body`、`hs_front`、`hs_back`），剛好四圈轉回側面。同時修正 `hong_side_air.png` 高度不足、右腿等部件被截掉的錯。
 - 2026-12-23 展示頁重排：角色佔滿主畫面，45 個按鈕分成動作、表情、說話、移動、踢技五組。手機在底部用分頁切換（可收起），平板、桌機和手機橫放在右側全部列出。鏡頭依動作自動遠近（`index.html` 的 `SHOTS`，單位是骨架座標 [左, 右, 上]），新增動作幅度較大時在這裡加一行。
